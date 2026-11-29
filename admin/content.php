@@ -1162,7 +1162,7 @@ cp_layout_start($tabTitles[$activeTab] ?? 'İçerik Yönetimi', $tabNav[$activeT
       const target=wrap.querySelector('[data-upload-target]');
       const status=wrap.querySelector('[data-upload-status]');
       const prev=wrap.querySelector('[data-upload-preview]');
-      upload(el.files && el.files[0], d=>{ if(target) target.value=d.url; if(prev){ prev.src=d.url; prev.style.display='block'; } }, status);
+      upload(el.files && el.files[0], d=>{ if(target) target.value=d.url; if(prev){ prev.src=d.url; prev.hidden=false; prev.style.display='block'; } const empty=wrap.querySelector('.asset-preview-empty'); if(empty) empty.hidden=true; }, status);
       el.value='';
     }
     if(el.matches('[data-append-input]')){
