@@ -20,7 +20,7 @@ $filter=(string)($_GET['filter']??'all'); if(!in_array($filter,['all','unread','
 $where=$filter==='unread'?'WHERE is_read=0':($filter==='read'?'WHERE is_read=1':'');
 $st=$pdo->query('SELECT id,first_name,last_name,email,phone,message,is_read,created_at FROM contact_messages '.$where.' ORDER BY created_at DESC,id DESC LIMIT 200');
 $messages=$st->fetchAll(); $id=max(0,(int)($_GET['id']??0)); $selected=null;
-if($id){$q=$pdo->prepare('SELECT * FROM contact_messages WHERE id=? LIMIT 1');$q->execute([$id]);$selected=$q->fetch()?:null;if($selected && !(int)$selected['is_read']){$pdo->prepare('UPDATE contact_messages SET is_read=1 WHERE id=?')->execute([$id]);$selected['is_read']=1;}}
+if($id){$q=$pdo->prepare('SELECT * FROM contact_messages WHERE id=? LIMIT 1');$q->execute([$id]);$selected=$q->fetch()?:null;if($selected && !(int)$selected['is_read']){$pdo->prepare('UPDATE contact_messages SET is_read=1 WHERE id=?')->execute([$id]);$selected['is_read']=1;foreach($messages as &$row){if((int)$row['id']===$id)$row['is_read']=1;}unset($row);}}
 $unread=(int)$pdo->query('SELECT COUNT(*) FROM contact_messages WHERE is_read=0')->fetchColumn();
 cp_layout_start('Gelen Mesajlar','messages','İletişim formundan gelen mesajlar ve okunma durumları.');
 ?>
