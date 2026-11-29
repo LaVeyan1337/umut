@@ -822,7 +822,13 @@ html[data-cp-theme="light"] #cpApp .cp-analytics-chart{
 }
 #cpApp .cp-breadcrumb>span,
 #cpApp .cp-breadcrumb>svg{
-  flex:0 0 auto;
+  display:block;
+  flex:0 0 15px;
+  width:15px!important;
+  height:15px!important;
+  min-width:15px;
+  max-width:15px;
+  overflow:visible;
 }
 #cpApp .cp-breadcrumb strong{
   display:block;
