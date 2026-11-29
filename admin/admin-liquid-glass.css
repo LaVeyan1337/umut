@@ -610,3 +610,45 @@ html[data-cp-theme="light"] .admin-body select,html[data-cp-theme="light"] .admi
   #cpApp .cp-breadcrumb{gap:5px}
   #cpApp .cp-user{gap:5px}
 }
+
+/* Real toolbar DOM uses a wrapper class (*-control) around each trigger. */
+#cpApp .admin-body .rich-editor-toolbar .rich-select-control.rich-select-font-control{
+  flex:0 1 clamp(138px,15vw,184px)!important;
+  width:clamp(138px,15vw,184px)!important;min-width:138px;max-width:100%;
+}
+#cpApp .admin-body .rich-editor-toolbar .rich-select-control.rich-select-size-control{
+  flex:0 0 88px!important;width:88px!important;min-width:88px;max-width:100%;
+}
+#cpApp .admin-body .rich-editor-toolbar .rich-select-control.rich-select-format-control{
+  flex:0 1 122px!important;width:122px!important;min-width:112px;max-width:100%;
+}
+#cpApp .admin-body .rich-editor-toolbar .rich-select-trigger.rich-select-font,
+#cpApp .admin-body .rich-editor-toolbar .rich-select-trigger.rich-select-size,
+#cpApp .admin-body .rich-editor-toolbar .rich-select-trigger.rich-select-format{
+  display:flex!important;flex:1 1 auto!important;width:100%!important;min-width:0!important;
+  white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;
+}
+#cpApp .admin-body .rich-editor-toolbar .rich-select-control.rich-select-size-control .rich-select-trigger{white-space:nowrap!important}
+#cpApp .admin-body .rich-editor-toolbar .rich-select-control.rich-select-format-control .rich-select-trigger{white-space:nowrap!important}
+#cpApp .admin-body .rich-editor-inline-wrap .rich-select-control.rich-select-font-control{
+  flex-basis:128px!important;width:128px!important;min-width:120px;
+}
+#cpApp .admin-body .rich-editor-inline-wrap .rich-select-control.rich-select-size-control{
+  flex-basis:76px!important;width:76px!important;min-width:76px;
+}
+@media(max-width:860px){
+  #cpApp .admin-body .rich-editor-toolbar .rich-select-control.rich-select-font-control{
+    flex-basis:132px!important;width:132px!important;min-width:126px;
+  }
+}
+@media(max-width:600px){
+  #cpApp .admin-body .rich-editor-toolbar .rich-select-control.rich-select-font-control{
+    flex-basis:124px!important;width:124px!important;min-width:116px;
+  }
+  #cpApp .admin-body .rich-editor-toolbar .rich-select-control.rich-select-size-control{
+    flex-basis:76px!important;width:76px!important;min-width:76px;
+  }
+  #cpApp .admin-body .rich-editor-toolbar .rich-select-control.rich-select-format-control{
+    flex-basis:112px!important;width:112px!important;min-width:104px;
+  }
+}
