@@ -1,0 +1,17 @@
+name: build-deployment-zip
+on:
+  push:
+    branches: [fix/dashboard-stats-cache-v8]
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package repository
+        run: zip -r umutsariarslan-admin-v10.zip . -x ".git/*" ".github/*"
+      - name: Upload deployment ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: umutsariarslan-admin-v10
+          path: umutsariarslan-admin-v10.zip
+          retention-days: 7
