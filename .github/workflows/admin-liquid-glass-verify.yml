@@ -1,0 +1,48 @@
+name: Admin liquid glass verification
+on:
+  push:
+    branches: [feature/contact-inbox]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  verify-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+      - name: PHP syntax checks
+        run: |
+          set -e
+          find admin -maxdepth 1 -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependency
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run responsive layout smoke tests
+        run: node .github/tests/admin-layout-smoke.cjs
+      - name: Build and verify RAR
+        run: |
+          set -e
+          curl -fsSL https://www.rarlab.com/rar/rarlinux-x64-701.tar.gz -o /tmp/rar.tar.gz
+          tar -xzf /tmp/rar.tar.gz -C /tmp
+          cd /tmp/rar
+          ./rar a -idq -r /tmp/umutsariarslan-admin-liquid-glass-v6.rar "$GITHUB_WORKSPACE/admin/layout.php" "$GITHUB_WORKSPACE/admin/content.php" "$GITHUB_WORKSPACE/admin/admin-liquid-glass.css"
+          ./rar t /tmp/umutsariarslan-admin-liquid-glass-v6.rar
+          cp /tmp/umutsariarslan-admin-liquid-glass-v6.rar "$GITHUB_WORKSPACE/"
+          cd "$GITHUB_WORKSPACE"
+          sha256sum umutsariarslan-admin-liquid-glass-v6.rar
+          ls -lh umutsariarslan-admin-liquid-glass-v6.rar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: admin-liquid-glass-v6-rar
+          path: umutsariarslan-admin-liquid-glass-v6.rar
+          if-no-files-found: error
+          retention-days: 7
