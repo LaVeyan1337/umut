@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
     await page.setViewportSize({ width, height: 900 });
     await page.goto('file://' + process.cwd() + '/.github/tests/admin-layout-fixture.html');
     await page.waitForTimeout(60);
-    if (width === 1440) await page.screenshot({ path: '.github/tests/admin-desktop.png', fullPage: true });
+    if (width === 1440) await page.screenshot({ path: '.github/tests/admin-desktop.png', fullPage: false });
     if (width === 390) await page.screenshot({ path: '.github/tests/admin-mobile.png', fullPage: true });
 
     const state = await page.evaluate(() => {
@@ -55,6 +55,12 @@ const { chromium } = require('playwright');
 
     if (state.adminPadding !== '0px') {
       throw new Error('Duplicate content gutter remains at ' + width + 'px: ' + state.adminPadding);
+    }
+
+    const fontControl = await page.locator('.rich-select-control.rich-select-font-control').boundingBox();
+    const fontLabel = await page.locator('.rich-select-trigger.rich-select-font').boundingBox();
+    if (!fontControl || !fontLabel || fontControl.width < 110 || fontLabel.width < 110) {
+      throw new Error('Rich editor font selector collapsed at ' + width + 'px: ' + JSON.stringify({ fontControl, fontLabel }));
     }
 
     if (state.itemBorders[0] !== '0px' || state.itemBorders[1] !== '0px' || state.itemBorders[3] !== '0px') {
