@@ -1,5 +1,4 @@
 <?php
-// Admin package build checkpoint.
 require_once __DIR__ . '/auth.php';
 require_admin();
 require_once __DIR__ . '/../includes/cms.php';
