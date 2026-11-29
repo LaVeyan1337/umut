@@ -115,6 +115,7 @@ function cp_layout_start(string $title, string $activeKey, string $description =
 .cp-nav-count{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:#c94b52;color:#fff;font-size:10px;font-weight:800;line-height:1;box-shadow:0 2px 8px #0003}
 </style>
 <link rel="stylesheet" href="glass-theme.css?v=3.4.0">
+<link rel="stylesheet" href="admin-layout-refinement.css?v=3.5.0">
 </head>
 <body class="cp-admin-shell">
 <svg class="cp-glass-defs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
