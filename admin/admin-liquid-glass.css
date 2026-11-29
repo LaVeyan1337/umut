@@ -801,3 +801,81 @@ html[data-cp-theme="light"] #cpApp .cp-analytics-chart{
   #cpApp .cp-range-switch{width:100%}
   #cpApp .cp-range-switch a{flex:1 1 auto;text-align:center}
 }
+
+
+/* V8 — dashboard header breathing room and independent summary cards. */
+#cpApp .cp-topbar{
+  gap:clamp(12px,2vw,26px);
+  padding-inline:clamp(20px,2.8vw,44px)!important;
+}
+#cpApp .cp-topbar>div:first-child{
+  flex:1 1 auto;
+  min-width:0;
+}
+#cpApp .cp-breadcrumb{
+  display:flex;
+  align-items:center;
+  flex:1 1 auto;
+  min-width:0;
+  gap:10px;
+  white-space:nowrap;
+}
+#cpApp .cp-breadcrumb>span,
+#cpApp .cp-breadcrumb>svg{
+  flex:0 0 auto;
+}
+#cpApp .cp-breadcrumb strong{
+  display:block;
+  flex:0 1 auto;
+  min-width:0;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  overflow-wrap:normal;
+}
+#cpApp .cp-user{
+  flex:0 0 auto;
+  min-width:0;
+}
+
+/* The four dashboard metrics are separate cards, not one nested glass panel. */
+#cpApp .cp-stats{
+  gap:12px!important;
+  margin:4px 0 22px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  box-shadow:none!important;
+}
+#cpApp .cp-stats .cp-stat{
+  min-width:0;
+  min-height:88px;
+  padding:16px 18px!important;
+  border:1px solid var(--lg-line)!important;
+  border-radius:18px!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),var(--lg-surface)!important;
+  box-shadow:0 14px 32px rgba(0,0,0,.15),inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+#cpApp .cp-stats .cp-stat+.cp-stat{
+  border-left:1px solid var(--lg-line)!important;
+}
+html[data-cp-theme="light"] #cpApp .cp-stats .cp-stat{
+  background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(248,242,235,.72))!important;
+  border-color:rgba(124,93,66,.17)!important;
+  box-shadow:0 12px 28px rgba(77,57,39,.08),inset 0 1px 0 rgba(255,255,255,.9)!important;
+}
+@media(max-width:720px){
+  #cpApp .cp-topbar{gap:9px;padding-inline:15px!important}
+  #cpApp .cp-breadcrumb{gap:7px}
+  #cpApp .cp-breadcrumb strong{font-size:12px}
+}
+@media(max-width:420px){
+  #cpApp .cp-topbar{gap:7px;padding-inline:12px!important}
+  #cpApp .cp-breadcrumb{gap:5px}
+  #cpApp .cp-breadcrumb>span{display:none}
+  #cpApp .cp-stats{gap:9px!important}
+  #cpApp .cp-stats .cp-stat{padding:13px 11px!important}
+}
