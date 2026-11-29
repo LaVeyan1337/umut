@@ -298,14 +298,15 @@ function csrf_field(): string {
 function image_upload_field(string $label, string $name, string $value): string {
     $v = e($value);
     $h  = '<div class="form-row" data-upload>';
-    $h .= '<label class="fld-label">' . e($label) . '</label>';
+    $h .= '<div class="asset-field-head"><label class="fld-label">' . e($label) . '</label><span class="asset-kind">Görsel</span></div>';
+    $h .= '<div class="asset-field-body">';
+    $h .= '<div class="asset-preview">';
+    $h .= $value !== '' ? '<img data-upload-preview data-admin-image-viewer src="' . $v . '" alt="önizleme">' : '<span class="asset-preview-empty">Önizleme</span>';
+    $h .= '</div><div class="asset-input-stack">';
     $h .= '<input class="fld" name="' . e($name) . '" value="' . $v . '" placeholder="Görsel adresi veya yükleyin" data-upload-target>';
-    $h .= '<div class="upload-controls">';
-    $h .= '<label class="btn btn-outline btn-sm upload-btn">' . icon('Download') . 'Bilgisayardan Yükle<input type="file" accept="image/*" hidden data-upload-input></label>';
-    $h .= '<span class="upload-status" data-upload-status></span>';
-    $h .= '</div>';
-    $h .= '<img class="upload-preview" data-upload-preview data-admin-image-viewer' . ($value !== '' ? ' src="' . $v . '"' : ' style="display:none"') . ' alt="önizleme">';
-    $h .= '</div>';
+    $h .= '<label class="upload-btn asset-upload">Bilgisayardan yükle<input type="file" accept="image/*" hidden data-upload-input></label>';
+    $h .= '<span class="upload-status asset-status" data-upload-status></span>';
+    $h .= '</div></div></div>';
     return $h;
 }
 
@@ -313,11 +314,10 @@ function images_field(string $label, string $name, $value): string {
     $lines = is_array($value) ? $value : jarr($value);
     $txt = e(implode("\n", array_map('strval', $lines)));
     $h  = '<div class="form-row" data-append>';
-    $h .= '<label class="fld-label">' . e($label) . '</label>';
+    $h .= '<div class="asset-field-head"><label class="fld-label">' . e($label) . '</label><span class="asset-kind">Görseller</span></div>';
+    $h .= '<div class="asset-field-body">';
     $h .= '<textarea class="fld" name="' . e($name) . '" placeholder="Her satıra bir görsel adresi" data-append-target>' . $txt . '</textarea>';
-    $h .= '<div class="upload-controls">';
-    $h .= '<label class="btn btn-outline btn-sm upload-btn">' . icon('Download') . 'Bilgisayardan Yükle<input type="file" accept="image/*" hidden data-append-input></label>';
-    $h .= '<span class="upload-status" data-append-status></span>';
+    $h .= '<div class="asset-upload-row"><label class="upload-btn asset-upload">Görsel ekle<input type="file" accept="image/*" hidden data-append-input></label><span class="upload-status asset-status" data-append-status></span></div>';
     $h .= '</div></div>';
     return $h;
 }
@@ -325,7 +325,7 @@ function images_field(string $label, string $name, $value): string {
 function lines_field(string $label, string $name, $value, string $placeholder = ''): string {
     $lines = is_array($value) ? $value : jarr($value);
     $txt = e(implode("\n", array_map('strval', $lines)));
-    return '<div class="form-row"><label class="fld-label">' . e($label) . '</label><textarea class="fld" name="' . e($name) . '" placeholder="' . e($placeholder) . '">' . $txt . '</textarea></div>';
+    return '<div class="form-row resource-field"><label class="fld-label">' . e($label) . '</label><textarea class="fld" name="' . e($name) . '" placeholder="' . e($placeholder) . '">' . $txt . '</textarea></div>';
 }
 
 function links_field(string $label, string $name, $value): string {
@@ -338,19 +338,17 @@ function links_field(string $label, string $name, $value): string {
         if ($url === '') continue;
         $lines[] = ($lab !== '' && $lab !== $url) ? ($lab . ' | ' . $url) : $url;
     }
-    return '<div class="form-row"><label class="fld-label">' . e($label) . '</label><textarea class="fld" name="' . e($name) . '" placeholder="Etiket | https://... (her satıra bir tane)">' . e(implode("\n", $lines)) . '</textarea></div>';
+    return '<div class="form-row resource-field"><label class="fld-label">' . e($label) . '</label><textarea class="fld" name="' . e($name) . '" placeholder="Etiket | https://... (her satıra bir tane)">' . e(implode("\n", $lines)) . '</textarea></div>';
 }
 
 function docs_upload_field(string $name, string $jsonValue, string $label = 'Makaleler ve Belgeler (PDF / Word)'): string {
     $j = e($jsonValue !== '' ? $jsonValue : '[]');
     $h  = '<div class="form-row" data-docs>';
-    $h .= '<label class="fld-label">' . e($label) . '</label>';
+    $h .= '<div class="asset-field-head"><label class="fld-label">' . e($label) . '</label><span class="asset-kind">Belgeler</span></div>';
     $h .= '<input type="hidden" name="' . e($name) . '" value="' . $j . '" data-docs-json>';
     $h .= '<div class="docs-list" data-docs-list></div>';
-    $h .= '<div class="upload-controls">';
-    $h .= '<label class="btn btn-outline btn-sm upload-btn">' . icon('FileText') . 'Belge Ekle<input type="file" accept=".pdf,.doc,.docx" hidden data-docs-input></label>';
-    $h .= '<span class="upload-status" data-docs-status></span>';
-    $h .= '</div></div>';
+    $h .= '<div class="asset-upload-row"><label class="upload-btn asset-upload">Belge ekle<input type="file" accept=".pdf,.doc,.docx" hidden data-docs-input></label><span class="upload-status asset-status" data-docs-status></span></div>';
+    $h .= '</div>';
     return $h;
 }
 
@@ -702,7 +700,7 @@ cp_layout_start($tabTitles[$activeTab] ?? 'İçerik Yönetimi', $tabNav[$activeT
 
 </style>
 <!-- glass-theme.css is loaded once by the shared admin layout. -->
-<link rel="stylesheet" href="rich-editor-controls.css?v=3.4.0">
+<link rel="stylesheet" href="rich-editor-controls.css?v=3.4.0">\n<link rel="stylesheet" href="content-redesign.css?v=10.0.0">
 <link rel="stylesheet" href="admin-liquid-glass.css?v=7.0.0">
 <div class="admin-body">
 <div class="admin-main">
@@ -1591,4 +1589,4 @@ cp_layout_start($tabTitles[$activeTab] ?? 'İçerik Yönetimi', $tabNav[$activeT
   document.addEventListener('submit',function(){document.querySelectorAll('.rich-editor-content').forEach(sync);},true);
 })();
 </script>
-<?php cp_layout_end(); ?>
+<script src="content-redesign.js?v=10.0.0"></script>\n<?php cp_layout_end(); ?>
