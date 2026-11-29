@@ -42,3 +42,19 @@ DAVRANIŞ
 
 GÜVENLİK / GERİ DÖNÜŞ
 config.php, db.php, veritabanı ve mevcut içerik kayıtları değiştirilmez. Herhangi bir sorun olursa yedeklediğiniz PHP dosyalarını geri yükleyin.
+
+V10 YÖNETİM PANELİ GÜNCELLEMESİ
+
+V10 ile yönetim paneline son işlem özeti ve site sağlığı alanları eklendi. İçerik Yönetimi ekranı yeniden düzenlendi; görsel, çoklu görsel ve belge alanları ayrıldı, kayıt kartları daraltılıp genişletilebilir hale getirildi. Özel sayfalarda değişiklik geçmişi ve önceki sürüme dönüş özelliği eklendi.
+
+GÜVENLİ GÜNCELLEME
+1. Güncellemeden önce mevcut site dosyalarını ve veritabanını yedekleyin.
+2. ZIP içindeki dosyaları mevcut klasör yapısını koruyarak /public_html/ içine aktarın.
+3. config.php ve db.php dosyalarını mevcut sunucudaki kopyalarıyla koruyun; bu V10 değişiklikleri bu bağlantı dosyalarını gerektirmez.
+4. uploads/ klasörünü silmeyin veya boşaltmayın. Mevcut medya dosyaları korunmalıdır.
+5. Mevcut veritabanını silmeyin veya yeniden içe aktarmayın. V10 mevcut içerik tablolarını değiştirmez.
+6. Özel sayfa geçmişi tablosu ilk kez Özel Sayfalar ekranı açıldığında eksikse otomatik oluşturulur. İsterseniz admin/migrations/001_control_panel.sql içindeki CREATE TABLE IF NOT EXISTS tanımıyla da kurabilirsiniz; mevcut kayıt tabloları silinmez.
+7. Yönetim panelinde Ctrl+F5 yapın. İçerik Yönetimi, Kontrol Paneli ve Özel Sayfalar ekranlarını kontrol edin.
+
+GERİ DÖNÜŞ
+Bir sorun görülürse güncelleme öncesi aldığınız dosya yedeğini geri yükleyin. Veritabanını geri yüklemek yalnızca gerçekten veri kaybı/bozulması yaşandıysa ve yedek doğrulandıktan sonra düşünülmelidir.
