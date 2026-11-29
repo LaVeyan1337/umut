@@ -1,0 +1,988 @@
+<?php
+require_once __DIR__ . '/auth.php';
+require_admin();
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+
+$s          = getSettings();
+$paragraphs = getAboutParagraphs();
+$highlights = getHighlights();
+$projects   = getProjects();
+$events     = getEvents();
+$tDirected  = getTheaterWorks('directed');
+$tWritten   = getTheaterWorks('written');
+$aBook      = getAcademicWorks('book');
+$aThesis    = getAcademicWorks('thesis');
+$aArticle   = getAcademicWorks('article');
+$ytVideos   = getYoutubeVideos();
+$me         = current_admin();
+
+$activeTab = isset($_GET['tab']) ? preg_replace('/[^a-z_]/', '', (string)$_GET['tab']) : 'genel';
+$validTabs = ['genel','hakkimda','radyo','tiyatro','akademik','etkinlikler','youtube','hesap'];
+if (!in_array($activeTab, $validTabs, true)) {
+    $activeTab = 'genel';
+}
+
+$flashOk  = isset($_GET['ok']);
+$flashErr = isset($_GET['err']);
+$flashMsg = isset($_GET['msg']) ? (string)$_GET['msg'] : '';
+
+$radioErrors = [];
+$sectionRestore = $_SESSION['admin_restore_form'][$activeTab] ?? null;
+$sectionErrors = $_SESSION['admin_restore_errors'][$activeTab] ?? [];
+
+function admin_lines_array($value): array {
+    if (is_array($value)) {
+        return array_values(array_filter(array_map(static fn($v) => trim((string)$v), $value), static fn($v) => $v !== ''));
+    }
+    $parts = preg_split('/\r\n|\r|\n/', (string)$value);
+    $out = [];
+    foreach ($parts as $p) {
+        $p = trim($p);
+        if ($p !== '') $out[] = $p;
+    }
+    return $out;
+}
+
+function admin_lines_json($value): string {
+    return json_encode(admin_lines_array($value), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+}
+
+function admin_restore_settings(array $settings, array $post, array $fields): array {
+    foreach ($fields as $field) {
+        if (array_key_exists($field, $post)) {
+            $settings[$field] = $post[$field];
+        }
+    }
+    return $settings;
+}
+
+function radio_rows_from_post(array $f): array {
+    $keys = ['p_badge','p_title','p_desc','p_image','p_award','p_locations','p_images','p_videos','p_documents','p_delete'];
+    $count = 0;
+    foreach ($keys as $key) {
+        if (isset($f[$key]) && is_array($f[$key])) {
+            $count = max($count, count($f[$key]));
+        }
+    }
+    $rows = [];
+    for ($i = 0; $i < $count; $i++) {
+        $rows[] = [
+            'badge'       => (string)($f['p_badge'][$i] ?? ''),
+            'title'       => (string)($f['p_title'][$i] ?? ''),
+            'description' => (string)($f['p_desc'][$i] ?? ''),
+            'image_url'   => (string)($f['p_image'][$i] ?? ''),
+            'award'       => (string)($f['p_award'][$i] ?? ''),
+            'locations'   => admin_lines_json($f['p_locations'][$i] ?? ''),
+            'images'      => admin_lines_json($f['p_images'][$i] ?? ''),
+            'videos'      => admin_lines_json($f['p_videos'][$i] ?? ''),
+            'documents'   => (string)($f['p_documents'][$i] ?? '[]'),
+            'deleted'     => !empty($f['p_delete'][$i]),
+        ];
+    }
+    return $rows;
+}
+
+function paragraph_rows_from_post(array $f): array {
+    $contents = is_array($f['paragraph_content'] ?? null) ? $f['paragraph_content'] : [];
+    $deletes = is_array($f['paragraph_delete'] ?? null) ? $f['paragraph_delete'] : [];
+    $rows = [];
+    foreach ($contents as $i => $v) {
+        $rows[] = [
+            'content' => (string)$v,
+            'deleted' => !empty($deletes[$i]),
+        ];
+    }
+    return $rows;
+}
+
+function highlight_rows_from_post(array $f): array {
+    $fields = ['h_icon','h_title','h_text','h_images','h_delete'];
+    $count = 0;
+    foreach ($fields as $key) {
+        if (isset($f[$key]) && is_array($f[$key])) $count = max($count, count($f[$key]));
+    }
+    $rows = [];
+    for ($i=0; $i<$count; $i++) {
+        $rows[] = [
+            'icon' => (string)($f['h_icon'][$i] ?? 'BookOpen'),
+            'title' => (string)($f['h_title'][$i] ?? ''),
+            'text' => (string)($f['h_text'][$i] ?? ''),
+            'images' => admin_lines_json($f['h_images'][$i] ?? ''),
+            'deleted' => !empty($f['h_delete'][$i]),
+        ];
+    }
+    return $rows;
+}
+
+function theater_rows_from_post(array $f, string $prefix, bool $documents = false): array {
+    $fields = $documents
+        ? [$prefix.'_title', $prefix.'_desc', $prefix.'_images', $prefix.'_documents', $prefix.'_delete']
+        : [$prefix.'_title', $prefix.'_desc', $prefix.'_images', $prefix.'_videos', $prefix.'_delete'];
+    $count = 0;
+    foreach ($fields as $key) {
+        if (isset($f[$key]) && is_array($f[$key])) $count = max($count, count($f[$key]));
+    }
+    $rows = [];
+    for ($i=0; $i<$count; $i++) {
+        $row = [
+            'title' => (string)($f[$prefix.'_title'][$i] ?? ''),
+            'description' => (string)($f[$prefix.'_desc'][$i] ?? ''),
+            'images' => admin_lines_json($f[$prefix.'_images'][$i] ?? ''),
+            'deleted' => !empty($f[$prefix.'_delete'][$i]),
+        ];
+        if ($documents) {
+            $row['documents'] = (string)($f[$prefix.'_documents'][$i] ?? '[]');
+        } else {
+            $row['videos'] = admin_lines_json($f[$prefix.'_videos'][$i] ?? '');
+        }
+        $rows[] = $row;
+    }
+    return $rows;
+}
+
+function academic_rows_from_post(array $f, string $prefix): array {
+    $fields = [$prefix.'_title', $prefix.'_desc', $prefix.'_images', $prefix.'_links', $prefix.'_documents', $prefix.'_delete'];
+    $count = 0;
+    foreach ($fields as $key) {
+        if (isset($f[$key]) && is_array($f[$key])) $count = max($count, count($f[$key]));
+    }
+    $rows = [];
+    for ($i=0; $i<$count; $i++) {
+        $rows[] = [
+            'title' => (string)($f[$prefix.'_title'][$i] ?? ''),
+            'description' => (string)($f[$prefix.'_desc'][$i] ?? ''),
+            'images' => admin_lines_json($f[$prefix.'_images'][$i] ?? ''),
+            'links' => (string)($f[$prefix.'_links'][$i] ?? '[]'),
+            'documents' => (string)($f[$prefix.'_documents'][$i] ?? '[]'),
+            'deleted' => !empty($f[$prefix.'_delete'][$i]),
+        ];
+    }
+    return $rows;
+}
+
+function event_rows_from_post(array $f): array {
+    $fields = ['e_type','e_title','e_desc','e_date','e_location','e_image','e_images','e_delete'];
+    $count = 0;
+    foreach ($fields as $key) {
+        if (isset($f[$key]) && is_array($f[$key])) $count = max($count, count($f[$key]));
+    }
+    $rows = [];
+    for ($i=0; $i<$count; $i++) {
+        $rows[] = [
+            'type' => (string)($f['e_type'][$i] ?? 'Etkinlik'),
+            'title' => (string)($f['e_title'][$i] ?? ''),
+            'description' => (string)($f['e_desc'][$i] ?? ''),
+            'date_text' => (string)($f['e_date'][$i] ?? ''),
+            'location' => (string)($f['e_location'][$i] ?? ''),
+            'image_url' => (string)($f['e_image'][$i] ?? ''),
+            'images' => admin_lines_json($f['e_images'][$i] ?? ''),
+            'deleted' => !empty($f['e_delete'][$i]),
+        ];
+    }
+    return $rows;
+}
+
+function youtube_rows_from_post(array $f): array {
+    $urls = is_array($f['yt_url'] ?? null) ? $f['yt_url'] : [];
+    $titles = is_array($f['yt_title'] ?? null) ? $f['yt_title'] : [];
+    $deletes = is_array($f['yt_delete'] ?? null) ? $f['yt_delete'] : [];
+    $count = max(count($urls), count($titles), count($deletes));
+    $rows = [];
+    for ($i=0; $i<$count; $i++) {
+        $rows[] = [
+            'url' => (string)($urls[$i] ?? ''),
+            'title' => (string)($titles[$i] ?? ''),
+            'deleted' => !empty($deletes[$i]),
+        ];
+    }
+    return $rows;
+}
+
+function field_error_class(array $errors, string $key): string {
+    return isset($errors[$key]) ? ' field-error' : '';
+}
+
+function field_error_message(array $errors, string $key): string {
+    if (!isset($errors[$key])) return '';
+    return '<div class="field-error-msg">' . e($errors[$key]) . '</div>';
+}
+
+if (is_array($sectionRestore)) {
+    switch ($activeTab) {
+        case 'genel':
+            $s = admin_restore_settings($s, $sectionRestore, [
+                'hero_title','hero_subtitle','hero_badges','hero_image_url','hero_photo_url','hero_about',
+                'contact_description','email1','email2','address','footer_text'
+            ]);
+            break;
+        case 'hakkimda':
+            $s = admin_restore_settings($s, $sectionRestore, ['about_eyebrow','about_title','about_description']);
+            $paragraphs = paragraph_rows_from_post($sectionRestore);
+            $highlights = highlight_rows_from_post($sectionRestore);
+            break;
+        case 'radyo':
+            $s = admin_restore_settings($s, $sectionRestore, ['projects_eyebrow','projects_title','projects_description']);
+            $projects = radio_rows_from_post($sectionRestore);
+            $radioErrors = $sectionErrors;
+            break;
+        case 'tiyatro':
+            $s = admin_restore_settings($s, $sectionRestore, ['theater_eyebrow','theater_title','theater_description']);
+            $tDirected = theater_rows_from_post($sectionRestore, 'td', false);
+            $tWritten = theater_rows_from_post($sectionRestore, 'tw', true);
+            break;
+        case 'akademik':
+            $s = admin_restore_settings($s, $sectionRestore, ['academic_eyebrow','academic_title','academic_description']);
+            $aBook = academic_rows_from_post($sectionRestore, 'ab');
+            $aThesis = academic_rows_from_post($sectionRestore, 'at');
+            $aArticle = academic_rows_from_post($sectionRestore, 'am');
+            break;
+        case 'etkinlikler':
+            $s = admin_restore_settings($s, $sectionRestore, ['events_enabled','events_eyebrow','events_title','events_description']);
+            $events = event_rows_from_post($sectionRestore);
+            break;
+        case 'youtube':
+            $s = admin_restore_settings($s, $sectionRestore, ['youtube_enabled','youtube_channel_url','youtube_eyebrow','youtube_title','youtube_description','youtube_count']);
+            $ytVideos = youtube_rows_from_post($sectionRestore);
+            break;
+    }
+
+    unset(
+        $_SESSION['admin_restore_form'][$activeTab],
+        $_SESSION['admin_restore_errors'][$activeTab]
+    );
+}
+
+$EXTRA = 0;
+$ICON_OPTS = ['BookOpen','GraduationCap','Mic','Radio','Award','Star','Users','User','Briefcase','Newspaper','Theater','Drama','PenLine','Music','PenTool','Camera','Heart','Sparkles','Calendar','CalendarDays','Mail','MapPin','Eye','Shield','Tag'];
+
+function icon_options(array $opts, string $sel): string {
+    $h = '';
+    foreach ($opts as $o) {
+        $h .= '<option value="' . e($o) . '"' . ($o === $sel ? ' selected' : '') . '>' . e($o) . '</option>';
+    }
+    return $h;
+}
+
+function csrf_field(): string {
+    return '<input type="hidden" name="csrf" value="' . e(csrf_token()) . '">';
+}
+
+function image_upload_field(string $label, string $name, string $value): string {
+    $v = e($value);
+    $h  = '<div class="form-row" data-upload>';
+    $h .= '<label class="fld-label">' . e($label) . '</label>';
+    $h .= '<input class="fld" name="' . e($name) . '" value="' . $v . '" placeholder="Görsel adresi veya yükleyin" data-upload-target>';
+    $h .= '<div class="upload-controls">';
+    $h .= '<label class="btn btn-outline btn-sm upload-btn">' . icon('Download') . 'Bilgisayardan Yükle<input type="file" accept="image/*" hidden data-upload-input></label>';
+    $h .= '<span class="upload-status" data-upload-status></span>';
+    $h .= '</div>';
+    $h .= '<img class="upload-preview" data-upload-preview' . ($value !== '' ? ' src="' . $v . '"' : ' style="display:none"') . ' alt="önizleme">';
+    $h .= '</div>';
+    return $h;
+}
+
+function images_field(string $label, string $name, $value): string {
+    $lines = is_array($value) ? $value : jarr($value);
+    $txt = e(implode("\n", array_map('strval', $lines)));
+    $h  = '<div class="form-row" data-append>';
+    $h .= '<label class="fld-label">' . e($label) . '</label>';
+    $h .= '<textarea class="fld" name="' . e($name) . '" placeholder="Her satıra bir görsel adresi" data-append-target>' . $txt . '</textarea>';
+    $h .= '<div class="upload-controls">';
+    $h .= '<label class="btn btn-outline btn-sm upload-btn">' . icon('Download') . 'Bilgisayardan Yükle<input type="file" accept="image/*" hidden data-append-input></label>';
+    $h .= '<span class="upload-status" data-append-status></span>';
+    $h .= '</div></div>';
+    return $h;
+}
+
+function lines_field(string $label, string $name, $value, string $placeholder = ''): string {
+    $lines = is_array($value) ? $value : jarr($value);
+    $txt = e(implode("\n", array_map('strval', $lines)));
+    return '<div class="form-row"><label class="fld-label">' . e($label) . '</label><textarea class="fld" name="' . e($name) . '" placeholder="' . e($placeholder) . '">' . $txt . '</textarea></div>';
+}
+
+function links_field(string $label, string $name, $value): string {
+    $arr = is_array($value) ? $value : jarr($value);
+    $lines = [];
+    foreach ($arr as $l) {
+        if (!is_array($l)) continue;
+        $lab = trim((string)($l['label'] ?? ''));
+        $url = trim((string)($l['url'] ?? ''));
+        if ($url === '') continue;
+        $lines[] = ($lab !== '' && $lab !== $url) ? ($lab . ' | ' . $url) : $url;
+    }
+    return '<div class="form-row"><label class="fld-label">' . e($label) . '</label><textarea class="fld" name="' . e($name) . '" placeholder="Etiket | https://... (her satıra bir tane)">' . e(implode("\n", $lines)) . '</textarea></div>';
+}
+
+function docs_upload_field(string $name, string $jsonValue, string $label = 'Makaleler ve Belgeler (PDF / Word)'): string {
+    $j = e($jsonValue !== '' ? $jsonValue : '[]');
+    $h  = '<div class="form-row" data-docs>';
+    $h .= '<label class="fld-label">' . e($label) . '</label>';
+    $h .= '<input type="hidden" name="' . e($name) . '" value="' . $j . '" data-docs-json>';
+    $h .= '<div class="docs-list" data-docs-list></div>';
+    $h .= '<div class="upload-controls">';
+    $h .= '<label class="btn btn-outline btn-sm upload-btn">' . icon('FileText') . 'Belge Ekle<input type="file" accept=".pdf,.doc,.docx" hidden data-docs-input></label>';
+    $h .= '<span class="upload-status" data-docs-status></span>';
+    $h .= '</div></div>';
+    return $h;
+}
+
+function item_delete_header(string $title, bool $existing = true): string {
+    return '<div class="managed-card-header"><strong>' . e($title) . '</strong><button type="button" class="btn managed-delete" data-existing="' . ($existing ? '1' : '0') . '">' . ($existing ? 'Sil' : 'Taslağı Kaldır') . '</button></div>';
+}
+function youtube_preview(string $url): string {
+    $vid = extractYoutubeId($url);
+    if ($vid === '') {
+        return '<div class="yt-admin-preview yt-preview-empty" data-yt-preview><div class="yt-preview-placeholder">' . icon('Youtube') . '<span>Video bağlantısını girin</span><small>Önizleme burada görünecek</small></div></div>';
+    }
+    $thumb = e(youtube_thumb($vid));
+    return '<div class="yt-admin-preview" data-yt-preview data-video-id="' . e($vid) . '">' .
+           '<img src="' . $thumb . '" alt="YouTube önizleme" loading="lazy">' .
+           '<button type="button" class="yt-admin-play" data-yt-preview-open data-video-id="' . e($vid) . '">' . icon('Play') . '<span>Önizle</span></button>' .
+           '</div>';
+}
+
+$tok = csrf_token();
+?>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yönetim Paneli | <?php echo e($s['hero_title'] ?? 'Umut Sarıarslan'); ?></title>
+  <link rel="icon" href="<?php echo e(url('assets/favicon.svg')); ?>" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="<?php echo e(url('assets/css/style.css')); ?>">
+  <style>
+    .field-error{border-color:#ef4444!important;box-shadow:0 0 0 3px rgba(239,68,68,.12)!important}
+    .field-error-msg{margin-top:7px;color:#ef4444;font-size:13px;font-weight:600;line-height:1.4}
+    .managed-card-header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px;padding:0 0 13px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .managed-card-header strong{display:block;min-width:0;font-size:.88rem;line-height:1.3;font-weight:700}
+    .managed-delete{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;min-height:32px;padding:6px 12px!important;border:1px solid rgba(239,68,68,.42)!important;border-radius:9px!important;color:#ef7777!important;background:rgba(239,68,68,.035)!important;font-size:.74rem!important;font-weight:700!important;line-height:1!important;letter-spacing:.01em;box-shadow:none!important;white-space:nowrap;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease!important}
+    .managed-delete:hover{background:rgba(239,68,68,.10)!important;border-color:rgba(239,68,68,.68)!important;color:#ff8f8f!important;transform:translateY(-1px)!important}
+    .managed-delete:active{transform:translateY(0)!important}
+    .managed-add{display:flex;justify-content:center;margin:26px 0 8px}
+    .dynamic-placeholder{display:none}
+
+    /* ================= RICH TEXT EDITOR ================= */
+    .rich-editor-wrap{width:100%;margin:0}
+    .rich-editor-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:8px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.10);border-bottom:0;border-radius:10px 10px 0 0}
+    .rich-editor-toolbar button,.rich-editor-toolbar select,.rich-editor-toolbar input[type="color"]{font:600 12px/1 inherit;color:inherit;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.10);border-radius:7px;min-height:30px}
+    .rich-editor-toolbar button{min-width:30px;padding:5px 8px;cursor:pointer}
+    .rich-editor-toolbar button:hover,.rich-editor-toolbar select:hover{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.18)}
+    .rich-editor-toolbar button:active{transform:translateY(1px)}
+    .rich-editor-toolbar select{padding:4px 7px;max-width:145px;cursor:pointer}
+    .rich-editor-toolbar input[type="color"]{width:32px;padding:3px;cursor:pointer}
+    .rich-editor-toolbar .rich-sep{width:1px;height:22px;background:rgba(255,255,255,.10);margin:0 2px}
+    .rich-editor-content{min-height:160px;padding:13px 14px;border:1px solid rgba(255,255,255,.10);border-radius:0 0 10px 10px;background:rgba(0,0,0,.10);color:inherit;outline:none;line-height:1.65;overflow:auto;white-space:normal}
+    .rich-editor-content:focus{border-color:rgba(255,255,255,.22);box-shadow:0 0 0 3px rgba(255,255,255,.035)}
+    .rich-editor-content:empty:before{content:attr(data-placeholder);opacity:.45;pointer-events:none}
+    .rich-editor-content p{margin:0 0 .75em}
+    .rich-editor-content h2{margin:.25em 0 .6em;font-size:1.35em}
+    .rich-editor-content h3{margin:.25em 0 .55em;font-size:1.15em}
+    .rich-editor-content blockquote{margin:.75em 0;padding-left:12px;border-left:3px solid rgba(255,255,255,.25);opacity:.9}
+    .rich-editor-content ul,.rich-editor-content ol{padding-left:1.6em}
+    .rich-editor-content a{color:#8ab4ff;text-decoration:underline}
+    .rich-editor-wrap + .field-error-msg{margin-top:7px}
+    textarea.rich-source{display:none!important}
+    @media (max-width:700px){.rich-editor-toolbar{gap:4px}.rich-editor-toolbar select{max-width:120px}.rich-editor-content{min-height:140px}}
+  </style>
+</head>
+<body class="admin-body">
+<header class="admin-header">
+  <div class="section-container admin-header-inner">
+    <div class="admin-brand">
+      <img src="<?php echo e(url('assets/logo.png')); ?>" alt="logo"><span>Yönetim Paneli</span>
+    </div>
+    <div class="admin-header-actions">
+      <a href="<?php echo e(url('index.php')); ?>" target="_blank" class="btn btn-outline btn-sm"><?php echo icon('Eye'); ?>Siteyi Gör</a>
+      <a href="logout.php" class="btn btn-outline btn-sm"><?php echo icon('LogOut'); ?>Çıkış</a>
+    </div>
+  </div>
+</header>
+<main class="admin-main">
+  <div class="section-container">
+    <?php if ($flashOk): ?><div class="admin-alert ok"><?php echo e($flashMsg ?: 'İşlem başarılı.'); ?></div><?php endif; ?>
+    <?php if ($flashErr): ?><div class="admin-alert err"><?php echo e($flashMsg ?: 'Bir hata oluştu.'); ?></div><?php endif; ?>
+
+    <div class="admin-tabs">
+      <?php foreach ([['genel','Settings','Genel'],['hakkimda','User','Hakkımda'],['radyo','Radio','Radyo Programları'],['tiyatro','Drama','Tiyatro Çalışmaları'],['akademik','GraduationCap','Akademik Çalışmalar'],['etkinlikler','CalendarDays','Etkinlikler'],['youtube','Youtube','YouTube'],['hesap','Lock','Hesap']] as [$tab,$ic,$label]): ?>
+        <button type="button" class="admin-tab" data-tab="<?php echo e($tab); ?>"><?php echo icon($ic); ?><?php echo e($label); ?></button>
+      <?php endforeach; ?>
+    </div>
+
+    <!-- GENEL -->
+    <section class="admin-panel" id="panel-genel">
+      <form method="post" action="save.php">
+        <?php echo csrf_field(); ?><input type="hidden" name="section" value="genel">
+        <div class="admin-card">
+          <h2>Ana Sayfa (Hero)</h2><p class="hint">Sitenin giriş bölümü bilgileri.</p>
+          <div class="form-grid-2">
+            <div class="form-row"><label class="fld-label">Başlık</label><input class="fld" name="hero_title" value="<?php echo e($s['hero_title'] ?? ''); ?>"></div>
+            <div class="form-row"><label class="fld-label">Alt Başlık</label><input class="fld" name="hero_subtitle" value="<?php echo e($s['hero_subtitle'] ?? ''); ?>"></div>
+          </div>
+          <div class="form-row"><label class="fld-label">Rozetler (her satıra bir tane)</label><textarea class="fld" name="hero_badges"><?php echo e(implode("\n", jarr($s['hero_badges'] ?? ''))); ?></textarea></div>
+          <div class="form-grid-2">
+            <?php echo image_upload_field('Hero Arkaplan Görseli','hero_image_url',$s['hero_image_url'] ?? ''); ?>
+            <?php echo image_upload_field('Profil Fotoğrafı (1080x1080)','hero_photo_url',$s['hero_photo_url'] ?? ''); ?>
+          </div>
+          <div class="form-row"><label class="fld-label">Kısa Hakkında Metni</label><textarea class="fld" name="hero_about"><?php echo e($s['hero_about'] ?? ''); ?></textarea></div>
+        </div>
+        <div class="admin-card">
+          <h2>İletişim</h2><p class="hint">İletişim sayfasında görünen bilgiler.</p>
+          <div class="form-row"><label class="fld-label">İletişim Açıklaması</label><textarea class="fld" name="contact_description"><?php echo e($s['contact_description'] ?? ''); ?></textarea></div>
+          <div class="form-grid-2">
+            <div class="form-row"><label class="fld-label">E-Posta 1</label><input class="fld" name="email1" value="<?php echo e($s['email1'] ?? ''); ?>"></div>
+            <div class="form-row"><label class="fld-label">E-Posta 2</label><input class="fld" name="email2" value="<?php echo e($s['email2'] ?? ''); ?>"></div>
+          </div>
+          <div class="form-row"><label class="fld-label">Adres</label><input class="fld" name="address" value="<?php echo e($s['address'] ?? ''); ?>"></div>
+        </div>
+        <div class="admin-card"><h2>Alt Bilgi (Footer)</h2><div class="form-row"><label class="fld-label">Footer Metni</label><input class="fld" name="footer_text" value="<?php echo e($s['footer_text'] ?? ''); ?>"></div></div>
+        <button type="submit" class="btn btn-primary"><?php echo icon('Save'); ?>Kaydet</button>
+      </form>
+    </section>
+
+    <!-- HAKKIMDA -->
+    <section class="admin-panel" id="panel-hakkimda">
+      <form method="post" action="save.php">
+        <?php echo csrf_field(); ?><input type="hidden" name="section" value="hakkimda">
+        <div class="admin-card">
+          <h2>Başlık</h2>
+          <div class="form-grid-2">
+            <div class="form-row"><label class="fld-label">Üst Etiket</label><input class="fld" name="about_eyebrow" value="<?php echo e($s['about_eyebrow'] ?? ''); ?>"></div>
+            <div class="form-row"><label class="fld-label">Başlık</label><input class="fld" name="about_title" value="<?php echo e($s['about_title'] ?? ''); ?>"></div>
+          </div>
+          <div class="form-row"><label class="fld-label">Açıklama</label><textarea class="fld" name="about_description"><?php echo e($s['about_description'] ?? ''); ?></textarea></div>
+        </div>
+        <div class="admin-card">
+          <h2>Paragraflar</h2><p class="hint">Herhangi bir içerik varsa kaydedilir. İstediğiniz kadar paragraf ekleyebilirsiniz.</p>
+          <div id="about-paragraph-list">
+            <?php foreach ($paragraphs as $i=>$p): if (!empty($p['deleted'])) continue; $ek='paragraph_content['.$i.']'; ?>
+              <div class="item-block managed-item">
+                <div class="managed-card-header"><strong>Paragraf</strong><button type="button" class="btn managed-delete" data-existing="1">Sil</button></div>
+                <input type="hidden" name="paragraph_delete[]" value="0" class="delete-flag">
+                <div class="form-row"><textarea class="fld<?php echo field_error_class($sectionErrors,$ek); ?>" name="paragraph_content[]" style="min-height:140px;"><?php echo e($p['content'] ?? ''); ?></textarea><?php echo field_error_message($sectionErrors,$ek); ?></div>
+              </div>
+            <?php endforeach; ?>
+          </div>
+          <div id="about-paragraph-new"></div>
+          <div class="managed-add"><button type="button" class="btn btn-outline js-add" data-target="about-paragraph-new" data-template="tmpl-about-paragraph">+ YENİ EKLE</button></div>
+        </div>
+        <div class="admin-card">
+          <h2>Öne Çıkanlar</h2><p class="hint">Başlığı boş olanlar kaydedilmez.</p>
+          <div id="highlight-list">
+            <?php foreach ($highlights as $i=>$h): if (!empty($h['deleted'])) continue; $ek='h_title['.$i.']'; ?>
+              <div class="item-block managed-item">
+                <div class="managed-card-header"><strong>Öne Çıkan</strong><button type="button" class="btn managed-delete" data-existing="1">Sil</button></div>
+                <input type="hidden" name="h_delete[]" value="0" class="delete-flag">
+                <div class="form-grid-2">
+                  <div class="form-row"><label class="fld-label">İkon</label><select class="fld" name="h_icon[]"><?php echo icon_options($ICON_OPTS,$h['icon'] ?? 'BookOpen'); ?></select></div>
+                  <div class="form-row"><label class="fld-label">Başlık</label><input class="fld<?php echo field_error_class($sectionErrors,$ek); ?>" name="h_title[]" value="<?php echo e($h['title'] ?? ''); ?>"><?php echo field_error_message($sectionErrors,$ek); ?></div>
+                </div>
+                <div class="form-row"><label class="fld-label">Metin</label><textarea class="fld" name="h_text[]"><?php echo e($h['text'] ?? ''); ?></textarea></div>
+                <?php echo images_field('Görseller (sınırsız, her satıra bir adres)','h_images[]',$h['images'] ?? ''); ?>
+              </div>
+            <?php endforeach; ?>
+          </div>
+          <div id="highlight-new"></div>
+          <div class="managed-add"><button type="button" class="btn btn-outline js-add" data-target="highlight-new" data-template="tmpl-highlight">+ YENİ EKLE</button></div>
+        </div>
+        <button type="submit" class="btn btn-primary"><?php echo icon('Save'); ?>Kaydet</button>
+      </form>
+    </section>
+
+    <!-- RADYO -->
+    <section class="admin-panel" id="panel-radyo">
+      <form method="post" action="save.php">
+        <?php echo csrf_field(); ?><input type="hidden" name="section" value="radyo">
+        <div class="admin-card">
+          <h2>Başlık</h2>
+          <div class="form-grid-2">
+            <div class="form-row"><label class="fld-label">Üst Etiket</label><input class="fld" name="projects_eyebrow" value="<?php echo e($s['projects_eyebrow'] ?? ''); ?>"></div>
+            <div class="form-row"><label class="fld-label">Başlık</label><input class="fld" name="projects_title" value="<?php echo e($s['projects_title'] ?? ''); ?>"></div>
+          </div>
+          <div class="form-row"><label class="fld-label">Açıklama</label><textarea class="fld" name="projects_description"><?php echo e($s['projects_description'] ?? ''); ?></textarea></div>
+        </div>
+        <div class="admin-card">
+          <h2>Radyo Programları</h2><p class="hint">Kartta herhangi bir gerçek içerik varsa kaydedilir. Tamamen boş kartlar kaydedilmez.</p>
+          <div id="radio-list">
+            <?php foreach ($projects as $i=>$p): if (!empty($p['deleted'])) continue; $et='p_title['.$i.']'; ?>
+              <div class="item-block managed-item radio-item">
+                <div class="managed-card-header"><strong>Radyo Programı</strong><button type="button" class="btn managed-delete" data-existing="1">Sil</button></div>
+                <input type="hidden" name="p_delete[]" value="0" class="delete-flag">
+                <div class="form-grid-2">
+                  <div class="form-row"><label class="fld-label">Rozet</label><input class="fld" name="p_badge[]" value="<?php echo e($p['badge'] ?? ''); ?>"></div>
+                  <div class="form-row"><label class="fld-label">Başlık</label><input class="fld<?php echo field_error_class($radioErrors,$et); ?>" name="p_title[]" value="<?php echo e($p['title'] ?? ''); ?>"><?php echo field_error_message($radioErrors,$et); ?></div>
+                </div>
+                <div class="form-row"><label class="fld-label">Açıklama</label><textarea class="fld" name="p_desc[]" style="min-height:160px;"><?php echo e($p['description'] ?? ''); ?></textarea></div>
+                <div class="form-grid-2">
+                  <?php echo image_upload_field('Ana Görsel','p_image[]',$p['image_url'] ?? ''); ?>
+                  <div class="form-row"><label class="fld-label">Ödül (opsiyonel)</label><input class="fld" name="p_award[]" value="<?php echo e($p['award'] ?? ''); ?>"></div>
+                </div>
+                <div class="form-row"><label class="fld-label">Yayın Noktaları</label><textarea class="fld" name="p_locations[]" placeholder="Her satıra bir tane"><?php echo e(implode("\n",jarr($p['locations'] ?? ''))); ?></textarea></div>
+                <?php echo images_field('Ek Görseller (sınırsız)','p_images[]',$p['images'] ?? ''); ?>
+                <?php echo lines_field('Videolar (YouTube bağlantıları, her satıra bir tane)','p_videos[]',$p['videos'] ?? '','https://www.youtube.com/watch?v=...'); ?>
+                <?php echo docs_upload_field('p_documents[]',$p['documents'] ?? '[]','Makaleler ve Belgeler (PDF / Word)'); ?>
+              </div>
+            <?php endforeach; ?>
+          </div>
+          <div id="radio-new"></div>
+          <div class="managed-add"><button type="button" class="btn btn-outline js-add" data-target="radio-new" data-template="tmpl-radio">+ YENİ EKLE</button></div>
+        </div>
+        <button type="submit" class="btn btn-primary"><?php echo icon('Save'); ?>Kaydet</button>
+      </form>
+    </section>
+
+    <!-- TIYATRO -->
+    <section class="admin-panel" id="panel-tiyatro">
+      <form method="post" action="save.php">
+        <?php echo csrf_field(); ?><input type="hidden" name="section" value="tiyatro">
+        <div class="admin-card"><h2>Başlık</h2><div class="form-grid-2"><div class="form-row"><label class="fld-label">Üst Etiket</label><input class="fld" name="theater_eyebrow" value="<?php echo e($s['theater_eyebrow'] ?? ''); ?>"></div><div class="form-row"><label class="fld-label">Başlık</label><input class="fld" name="theater_title" value="<?php echo e($s['theater_title'] ?? ''); ?>"></div></div><div class="form-row"><label class="fld-label">Açıklama</label><textarea class="fld" name="theater_description"><?php echo e($s['theater_description'] ?? ''); ?></textarea></div></div>
+
+        <div class="admin-card"><h2>Yönettiği Oyunlar</h2><p class="hint">İstediğiniz kadar oyun ekleyebilirsiniz.</p><div id="directed-list">
+        <?php foreach ($tDirected as $i=>$w): if (!empty($w['deleted'])) continue; ?>
+          <div class="item-block managed-item"><div class="managed-card-header"><strong>Yönettiği Oyun</strong><button type="button" class="btn managed-delete" data-existing="1">Sil</button></div><input type="hidden" name="td_delete[]" value="0" class="delete-flag"><div class="form-row"><label class="fld-label">Oyun Adı</label><input class="fld" name="td_title[]" value="<?php echo e($w['title'] ?? ''); ?>"></div><div class="form-row"><label class="fld-label">Açıklama</label><textarea class="fld" name="td_desc[]"><?php echo e($w['description'] ?? ''); ?></textarea></div><?php echo images_field('Görseller (sınırsız)','td_images[]',$w['images'] ?? ''); ?><?php echo lines_field('Videolar (YouTube bağlantıları)','td_videos[]',$w['videos'] ?? '','https://www.youtube.com/watch?v=...'); ?></div>
+        <?php endforeach; ?></div><div id="directed-new"></div><div class="managed-add"><button type="button" class="btn btn-outline js-add" data-target="directed-new" data-template="tmpl-directed">+ YENİ EKLE</button></div></div>
+
+        <div class="admin-card"><h2>Yazdığı Oyunlar</h2><p class="hint">İstediğiniz kadar oyun ekleyebilirsiniz.</p><div id="written-list">
+        <?php foreach ($tWritten as $i=>$w): if (!empty($w['deleted'])) continue; ?>
+          <div class="item-block managed-item"><div class="managed-card-header"><strong>Yazdığı Oyun</strong><button type="button" class="btn managed-delete" data-existing="1">Sil</button></div><input type="hidden" name="tw_delete[]" value="0" class="delete-flag"><div class="form-row"><label class="fld-label">Oyun Adı</label><input class="fld" name="tw_title[]" value="<?php echo e($w['title'] ?? ''); ?>"></div><div class="form-row"><label class="fld-label">Giriş / Açıklama Metni</label><textarea class="fld" name="tw_desc[]" style="min-height:140px;"><?php echo e($w['description'] ?? ''); ?></textarea></div><?php echo images_field('Görseller (sınırsız)','tw_images[]',$w['images'] ?? ''); ?><?php echo docs_upload_field('tw_documents[]',$w['documents'] ?? '[]','Oyun Metni (PDF / Word)'); ?></div>
+        <?php endforeach; ?></div><div id="written-new"></div><div class="managed-add"><button type="button" class="btn btn-outline js-add" data-target="written-new" data-template="tmpl-written">+ YENİ EKLE</button></div></div>
+        <button type="submit" class="btn btn-primary"><?php echo icon('Save'); ?>Kaydet</button>
+      </form>
+    </section>
+
+    <!-- AKADEMİK -->
+    <section class="admin-panel" id="panel-akademik">
+      <form method="post" action="save.php">
+        <?php echo csrf_field(); ?><input type="hidden" name="section" value="akademik">
+        <div class="admin-card"><h2>Başlık</h2><div class="form-grid-2"><div class="form-row"><label class="fld-label">Üst Etiket</label><input class="fld" name="academic_eyebrow" value="<?php echo e($s['academic_eyebrow'] ?? ''); ?>"></div><div class="form-row"><label class="fld-label">Başlık</label><input class="fld" name="academic_title" value="<?php echo e($s['academic_title'] ?? ''); ?>"></div></div><div class="form-row"><label class="fld-label">Açıklama</label><textarea class="fld" name="academic_description"><?php echo e($s['academic_description'] ?? ''); ?></textarea></div></div>
+        <?php foreach ([['book','ab','Kitap',$aBook],['thesis','at','Tez',$aThesis],['article','am','Makaleler',$aArticle]] as [$kind,$pref,$lbl,$rows]): ?>
+          <div class="admin-card"><h2><?php echo e($lbl); ?></h2><p class="hint">İstediğiniz kadar kayıt ekleyebilirsiniz.</p><div id="acad-<?php echo e($pref); ?>-list">
+          <?php foreach ($rows as $i=>$w): if (!empty($w['deleted'])) continue; $ek=$pref.'_title['.$i.']'; ?>
+            <div class="item-block managed-item"><div class="managed-card-header"><strong><?php echo e($lbl); ?></strong><button type="button" class="btn managed-delete" data-existing="1">Sil</button></div><input type="hidden" name="<?php echo $pref; ?>_delete[]" value="0" class="delete-flag"><div class="form-row"><label class="fld-label">Başlık</label><input class="fld<?php echo field_error_class($sectionErrors,$ek); ?>" name="<?php echo $pref; ?>_title[]" value="<?php echo e($w['title'] ?? ''); ?>"><?php echo field_error_message($sectionErrors,$ek); ?></div><div class="form-row"><label class="fld-label">Metin</label><textarea class="fld" name="<?php echo $pref; ?>_desc[]"><?php echo e($w['description'] ?? ''); ?></textarea></div><?php echo images_field('Görseller (sınırsız)',$pref.'_images[]',$w['images'] ?? ''); ?><?php echo links_field('Bağlantılar',$pref.'_links[]',$w['links'] ?? ''); ?><?php echo docs_upload_field($pref.'_documents[]',$w['documents'] ?? '[]','Belgeler ve PDF'); ?></div>
+          <?php endforeach; ?></div><div id="acad-<?php echo e($pref); ?>-new"></div><div class="managed-add"><button type="button" class="btn btn-outline js-add" data-target="acad-<?php echo e($pref); ?>-new" data-template="tmpl-acad-<?php echo e($pref); ?>">+ YENİ EKLE</button></div></div>
+        <?php endforeach; ?>
+        <button type="submit" class="btn btn-primary"><?php echo icon('Save'); ?>Kaydet</button>
+      </form>
+    </section>
+
+    <!-- ETKİNLİKLER -->
+    <section class="admin-panel" id="panel-etkinlikler">
+      <form method="post" action="save.php">
+        <?php echo csrf_field(); ?><input type="hidden" name="section" value="etkinlikler">
+        <div class="admin-card"><h2>Bölüm Ayarları</h2><div class="switch-row" style="margin-bottom:16px;"><label class="switch"><input type="checkbox" name="events_enabled" value="1" <?php echo !empty($s['events_enabled']) ? 'checked' : ''; ?>><span class="slider"></span></label><span>Etkinlikler bölümünü ana sayfada göster</span></div><div class="form-grid-2"><div class="form-row"><label class="fld-label">Üst Etiket</label><input class="fld" name="events_eyebrow" value="<?php echo e($s['events_eyebrow'] ?? ''); ?>"></div><div class="form-row"><label class="fld-label">Başlık</label><input class="fld" name="events_title" value="<?php echo e($s['events_title'] ?? ''); ?>"></div></div><div class="form-row"><label class="fld-label">Açıklama</label><textarea class="fld" name="events_description"><?php echo e($s['events_description'] ?? ''); ?></textarea></div></div>
+        <div class="admin-card"><h2>Etkinlikler / Seminerler</h2><p class="hint">İstediğiniz kadar etkinlik ekleyebilirsiniz.</p><div id="event-list">
+        <?php foreach ($events as $i=>$ev): if (!empty($ev['deleted'])) continue; ?>
+          <div class="item-block managed-item"><div class="managed-card-header"><strong>Etkinlik</strong><button type="button" class="btn managed-delete" data-existing="1">Sil</button></div><input type="hidden" name="e_delete[]" value="0" class="delete-flag"><div class="form-grid-2"><div class="form-row"><label class="fld-label">Tür</label><select class="fld" name="e_type[]"><option value="Etkinlik"<?php echo (($ev['type'] ?? '')==='Etkinlik'?' selected':''); ?>>Etkinlik</option><option value="Organizasyon"<?php echo (($ev['type'] ?? '')==='Organizasyon'?' selected':''); ?>>Organizasyon</option><option value="Seminer"<?php echo (($ev['type'] ?? '')==='Seminer'?' selected':''); ?>>Seminer</option><option value="Konferans"<?php echo (($ev['type'] ?? '')==='Konferans'?' selected':''); ?>>Konferans</option><option value="Panel"<?php echo (($ev['type'] ?? '')==='Panel'?' selected':''); ?>>Panel</option></select></div><div class="form-row"><label class="fld-label">Başlık</label><input class="fld" name="e_title[]" value="<?php echo e($ev['title'] ?? ''); ?>"></div></div><div class="form-grid-2"><div class="form-row"><label class="fld-label">Tarih</label><input class="fld" name="e_date[]" value="<?php echo e($ev['date_text'] ?? ''); ?>"></div><div class="form-row"><label class="fld-label">Konum</label><input class="fld" name="e_location[]" value="<?php echo e($ev['location'] ?? ''); ?>"></div></div><div class="form-row"><label class="fld-label">Açıklama</label><textarea class="fld" name="e_desc[]"><?php echo e($ev['description'] ?? ''); ?></textarea></div><?php echo image_upload_field('Ana Görsel (opsiyonel)','e_image[]',$ev['image_url'] ?? ''); ?><?php echo images_field('Ek Görseller (sınırsız)','e_images[]',$ev['images'] ?? ''); ?></div>
+        <?php endforeach; ?></div><div id="event-new"></div><div class="managed-add"><button type="button" class="btn btn-outline js-add" data-target="event-new" data-template="tmpl-event">+ YENİ EKLE</button></div></div>
+        <button type="submit" class="btn btn-primary"><?php echo icon('Save'); ?>Kaydet</button>
+      </form>
+    </section>
+
+    <!-- YOUTUBE -->
+    <section class="admin-panel" id="panel-youtube">
+      <form method="post" action="save.php">
+        <?php echo csrf_field(); ?><input type="hidden" name="section" value="youtube">
+        <div class="admin-card"><h2>YouTube Bölümü</h2><div class="switch-row" style="margin-bottom:16px;"><label class="switch"><input type="checkbox" name="youtube_enabled" value="1" <?php echo !empty($s['youtube_enabled']) ? 'checked' : ''; ?>><span class="slider"></span></label><span>YouTube bölümünü ana sayfada göster</span></div><div class="form-grid-2"><div class="form-row"><label class="fld-label">Kanal Adresi</label><input class="fld" name="youtube_channel_url" value="<?php echo e($s['youtube_channel_url'] ?? ''); ?>" placeholder="https://www.youtube.com/@kullanici"></div><div class="form-row"><label class="fld-label">İlk yüklemede gösterilecek video sayısı</label><input class="fld" type="number" min="1" max="20" name="youtube_count" value="<?php echo e((string)($s['youtube_count'] ?? 6)); ?>"><div class="help-note">İlk açılışta bu kadar video kartı görünür; aşağı kaydırdıkça diğer videolar otomatik açılır. Kanal akışı açıksa sistem güncel videoları getirir; kanal erişilemezse aşağıdaki manuel liste yedek olarak kullanılır.</div></div></div><div class="form-grid-2"><div class="form-row"><label class="fld-label">Üst Etiket</label><input class="fld" name="youtube_eyebrow" value="<?php echo e($s['youtube_eyebrow'] ?? ''); ?>"></div><div class="form-row"><label class="fld-label">Başlık</label><input class="fld" name="youtube_title" value="<?php echo e($s['youtube_title'] ?? ''); ?>"></div></div><div class="form-row"><label class="fld-label">Açıklama</label><textarea class="fld" name="youtube_description"><?php echo e($s['youtube_description'] ?? ''); ?></textarea></div></div>
+        <div class="admin-card"><h2>Videolar</h2><p class="hint">İstediğiniz kadar video ekleyin. Her kartta bağlantı ve başlık bulunur.</p><div id="youtube-list">
+        <?php foreach ($ytVideos as $i=>$v): if (!empty($v['deleted'])) continue; ?>
+          <div class="item-block managed-item youtube-admin-item"><div class="managed-card-header"><strong>YouTube Videosu</strong><button type="button" class="btn managed-delete" data-existing="1">Sil</button></div><input type="hidden" name="yt_delete[]" value="0" class="delete-flag"><div class="yt-admin-grid"><div><div class="form-row"><label class="fld-label">Video URL</label><input class="fld" name="yt_url[]" value="<?php echo e($v['url'] ?? ''); ?>" placeholder="https://www.youtube.com/watch?v=..." data-yt-url></div><div class="form-row"><label class="fld-label">Başlık (opsiyonel)</label><input class="fld" name="yt_title[]" value="<?php echo e($v['title'] ?? ''); ?>"></div><div class="yt-admin-meta">YouTube bağlantısını girince sağdaki küçük resim otomatik güncellenir.</div></div><?php echo youtube_preview($v['url'] ?? ''); ?></div></div>
+        <?php endforeach; ?></div><div id="youtube-new"></div><div class="managed-add"><button type="button" class="btn btn-outline js-add" data-target="youtube-new" data-template="tmpl-youtube">+ YENİ EKLE</button></div></div>
+        <button type="submit" class="btn btn-primary"><?php echo icon('Save'); ?>Kaydet</button>
+      </form>
+    </section>
+
+    <!-- HESAP -->
+    <section class="admin-panel" id="panel-hesap">
+      <div class="account-overview">
+        <div class="admin-card account-hero-card"><div><p class="admin-kicker">Hesap ve sistem</p><h2 class="account-title">Kontrol Merkezi</h2><p class="hint">Buradan hesabınızı, yedekleri, site aramasını ve yayın akışlarını tek noktadan yönetin.</p></div><div class="account-status"><span class="status-dot"></span><strong>Sistem aktif</strong><small>Yüklemeler yeni siteye gider</small></div></div>
+        <div class="account-stat-grid">
+          <button class="account-stat" type="button" data-tab-jump="radyo"><span class="account-stat-icon"><?php echo icon('Radio'); ?></span><span><strong><?php echo count($projects); ?></strong><small>Radyo programı</small></span></button>
+          <button class="account-stat" type="button" data-tab-jump="tiyatro"><span class="account-stat-icon"><?php echo icon('Theater'); ?></span><span><strong><?php echo count($tDirected) + count($tWritten); ?></strong><small>Tiyatro çalışması</small></span></button>
+          <button class="account-stat" type="button" data-tab-jump="akademik"><span class="account-stat-icon"><?php echo icon('GraduationCap'); ?></span><span><strong><?php echo count($aBook) + count($aThesis) + count($aArticle); ?></strong><small>Akademik çalışma</small></span></button>
+          <button class="account-stat" type="button" data-tab-jump="etkinlikler"><span class="account-stat-icon"><?php echo icon('CalendarDays'); ?></span><span><strong><?php echo count($events); ?></strong><small>Etkinlik</small></span></button>
+          <button class="account-stat" type="button" data-tab-jump="youtube"><span class="account-stat-icon"><?php echo icon('Youtube'); ?></span><span><strong><?php echo count($ytVideos); ?></strong><small>Manuel YouTube kaydı</small></span></button>
+        </div>
+        <div class="admin-card"><div class="account-card-head"><div><p class="admin-kicker">Hızlı işlemler</p><h2>Site araçları</h2></div></div><div class="account-tools-grid">
+          <form class="account-tool tool-primary" method="post" action="backup.php"><input type="hidden" name="csrf" value="<?php echo e(csrf_token()); ?>"><span class="account-tool-icon"><?php echo icon('DatabaseBackup'); ?></span><span class="account-tool-copy"><strong>Şimdi yedek al</strong><small>Veritabanı ve uploads klasörünün tam yedeğini oluştur.</small></span><button class="btn btn-primary btn-sm" type="submit">Yedekle</button></form>
+          <a class="account-tool" href="../search.php" target="_blank" rel="noopener"><span class="account-tool-icon"><?php echo icon('Search'); ?></span><span class="account-tool-copy"><strong>Site aramasını aç</strong><small>Ziyaretçinin göreceği arama deneyimini test et.</small></span><?php echo icon('ArrowUpRight'); ?></a>
+          <a class="account-tool" href="../index.php#youtube" target="_blank" rel="noopener"><span class="account-tool-icon"><?php echo icon('Youtube'); ?></span><span class="account-tool-copy"><strong>YouTube akışını aç</strong><small>Kanalın otomatik yenilenen video kartlarını görüntüle.</small></span><?php echo icon('ArrowUpRight'); ?></a>
+          <a class="account-tool" href="backup.php"><span class="account-tool-icon"><?php echo icon('Activity'); ?></span><span class="account-tool-copy"><strong>Yedekleme yönetimi</strong><small>Son yedeği ve otomatik yedekleme açıklamasını gör.</small></span><?php echo icon('ArrowUpRight'); ?></a>
+        </div></div>
+        <div class="admin-card security-summary"><div class="account-card-head"><div><p class="admin-kicker">Güvenlik</p><h2>Aktif korumalar</h2></div><span class="security-badge"><?php echo icon('Shield'); ?> Korumalı</span></div><div class="security-list">
+          <div><span><?php echo icon('CircleCheck'); ?></span>Yönetim oturumu Secure / HttpOnly / SameSite</div><div><span><?php echo icon('CircleCheck'); ?></span>CSRF doğrulaması ve güvenli dosya yükleme</div><div><span><?php echo icon('CircleCheck'); ?></span>Uploads içinde sunucu tarafı script çalıştırma engeli</div><div><span><?php echo icon('CircleCheck'); ?></span>Cache ve yedek dizinleri dışarıdan erişime kapalı</div>
+        </div></div>
+      </div>
+      <form method="post" action="save.php"><input type="hidden" name="csrf" value="<?php echo e(csrf_token()); ?>"><input type="hidden" name="section" value="account"><div class="admin-card"><div class="account-card-head"><div><p class="admin-kicker">Hesap</p><h2>Şifre değiştir</h2></div></div><p class="hint">Giriş hesabı: <strong><?php echo e($me['email']); ?></strong></p><div class="form-row"><label class="fld-label">Mevcut Şifre</label><input class="fld" type="password" name="current_password" autocomplete="current-password" required></div><div class="form-grid-2"><div class="form-row"><label class="fld-label">Yeni Şifre</label><input class="fld" type="password" name="new_password" autocomplete="new-password" required></div><div class="form-row"><label class="fld-label">Yeni Şifre (Tekrar)</label><input class="fld" type="password" name="confirm_password" autocomplete="new-password" required></div></div><button type="submit" class="btn btn-primary"><?php echo icon('Save'); ?>Şifreyi Güncelle</button></div></form>
+    </section>
+
+  </div>
+</main>
+
+<!-- ===================== TEMPLATES ===================== -->
+
+<template id="tmpl-about-paragraph">
+  <div class="item-block managed-item">
+    <div class="managed-card-header"><strong>Yeni Paragraf</strong><button type="button" class="btn managed-delete" data-existing="0">Taslağı Kaldır</button></div>
+    <input type="hidden" name="paragraph_delete[]" value="0" class="delete-flag">
+    <div class="form-row"><textarea class="fld" name="paragraph_content[]" style="min-height:140px;"></textarea></div>
+  </div>
+</template>
+
+<template id="tmpl-highlight">
+  <div class="item-block managed-item">
+    <div class="managed-card-header"><strong>Yeni Öne Çıkan</strong><button type="button" class="btn managed-delete" data-existing="0">Taslağı Kaldır</button></div>
+    <input type="hidden" name="h_delete[]" value="0" class="delete-flag">
+    <div class="form-grid-2"><div class="form-row"><label class="fld-label">İkon</label><select class="fld" name="h_icon[]"><?php echo icon_options($ICON_OPTS,'BookOpen'); ?></select></div><div class="form-row"><label class="fld-label">Başlık</label><input class="fld" name="h_title[]"></div></div>
+    <div class="form-row"><label class="fld-label">Metin</label><textarea class="fld" name="h_text[]"></textarea></div>
+    <?php echo images_field('Görseller (sınırsız)','h_images[]','[]'); ?>
+  </div>
+</template>
+
+<template id="tmpl-radio">
+  <div class="item-block managed-item">
+    <div class="managed-card-header"><strong>Yeni Radyo Programı</strong><button type="button" class="btn managed-delete" data-existing="0">Taslağı Kaldır</button></div>
+    <input type="hidden" name="p_delete[]" value="0" class="delete-flag">
+    <div class="form-grid-2"><div class="form-row"><label class="fld-label">Rozet</label><input class="fld" name="p_badge[]" value="Radyo Programı"></div><div class="form-row"><label class="fld-label">Başlık</label><input class="fld" name="p_title[]"></div></div>
+    <div class="form-row"><label class="fld-label">Açıklama</label><textarea class="fld" name="p_desc[]" style="min-height:160px;"></textarea></div>
+    <div class="form-grid-2"><?php echo image_upload_field('Ana Görsel','p_image[]',''); ?><div class="form-row"><label class="fld-label">Ödül (opsiyonel)</label><input class="fld" name="p_award[]"></div></div>
+    <div class="form-row"><label class="fld-label">Yayın Noktaları</label><textarea class="fld" name="p_locations[]"></textarea></div>
+    <?php echo images_field('Ek Görseller (sınırsız)','p_images[]','[]'); ?>
+    <?php echo lines_field('Videolar (YouTube bağlantıları, her satıra bir tane)','p_videos[]','[]','https://www.youtube.com/watch?v=...'); ?>
+    <?php echo docs_upload_field('p_documents[]','[]','Makaleler ve Belgeler (PDF / Word)'); ?>
+  </div>
+</template>
+
+<template id="tmpl-directed">
+  <div class="item-block managed-item">
+    <div class="managed-card-header"><strong>Yeni Yönettiği Oyun</strong><button type="button" class="btn managed-delete" data-existing="0">Taslağı Kaldır</button></div>
+    <input type="hidden" name="td_delete[]" value="0" class="delete-flag">
+    <div class="form-row"><label class="fld-label">Oyun Adı</label><input class="fld" name="td_title[]"></div>
+    <div class="form-row"><label class="fld-label">Açıklama</label><textarea class="fld" name="td_desc[]"></textarea></div>
+    <?php echo images_field('Görseller (sınırsız)','td_images[]','[]'); ?>
+    <?php echo lines_field('Videolar (YouTube bağlantıları)','td_videos[]','[]','https://www.youtube.com/watch?v=...'); ?>
+  </div>
+</template>
+
+<template id="tmpl-written">
+  <div class="item-block managed-item">
+    <div class="managed-card-header"><strong>Yeni Yazdığı Oyun</strong><button type="button" class="btn managed-delete" data-existing="0">Taslağı Kaldır</button></div>
+    <input type="hidden" name="tw_delete[]" value="0" class="delete-flag">
+    <div class="form-row"><label class="fld-label">Oyun Adı</label><input class="fld" name="tw_title[]"></div>
+    <div class="form-row"><label class="fld-label">Giriş / Açıklama Metni</label><textarea class="fld" name="tw_desc[]" style="min-height:140px;"></textarea></div>
+    <?php echo images_field('Görseller (sınırsız)','tw_images[]','[]'); ?>
+    <?php echo docs_upload_field('tw_documents[]','[]','Oyun Metni (PDF / Word)'); ?>
+  </div>
+</template>
+
+<?php foreach ([['ab','Kitap'],['at','Tez'],['am','Makaleler']] as [$pref,$label]): ?>
+<template id="tmpl-acad-<?php echo e($pref); ?>">
+  <div class="item-block managed-item">
+    <div class="managed-card-header"><strong>Yeni <?php echo e($label); ?></strong><button type="button" class="btn managed-delete" data-existing="0">Taslağı Kaldır</button></div>
+    <input type="hidden" name="<?php echo e($pref); ?>_delete[]" value="0" class="delete-flag">
+    <div class="form-row"><label class="fld-label">Başlık</label><input class="fld" name="<?php echo e($pref); ?>_title[]"></div>
+    <div class="form-row"><label class="fld-label">Metin</label><textarea class="fld" name="<?php echo e($pref); ?>_desc[]"></textarea></div>
+    <?php echo images_field('Görseller (sınırsız)',$pref.'_images[]','[]'); ?>
+    <?php echo links_field('Bağlantılar',$pref.'_links[]','[]'); ?>
+    <?php echo docs_upload_field($pref.'_documents[]','[]','Belgeler ve PDF'); ?>
+  </div>
+</template>
+<?php endforeach; ?>
+
+<template id="tmpl-event">
+  <div class="item-block managed-item">
+    <div class="managed-card-header"><strong>Yeni Etkinlik</strong><button type="button" class="btn managed-delete" data-existing="0">Taslağı Kaldır</button></div>
+    <input type="hidden" name="e_delete[]" value="0" class="delete-flag">
+    <div class="form-grid-2"><div class="form-row"><label class="fld-label">Tür</label><select class="fld" name="e_type[]"><option>Etkinlik</option><option>Organizasyon</option><option>Seminer</option><option>Konferans</option><option>Panel</option></select></div><div class="form-row"><label class="fld-label">Başlık</label><input class="fld" name="e_title[]"></div></div>
+    <div class="form-grid-2"><div class="form-row"><label class="fld-label">Tarih</label><input class="fld" name="e_date[]"></div><div class="form-row"><label class="fld-label">Konum</label><input class="fld" name="e_location[]"></div></div>
+    <div class="form-row"><label class="fld-label">Açıklama</label><textarea class="fld" name="e_desc[]"></textarea></div>
+    <?php echo image_upload_field('Ana Görsel (opsiyonel)','e_image[]',''); ?>
+    <?php echo images_field('Ek Görseller (sınırsız)','e_images[]','[]'); ?>
+  </div>
+</template>
+
+<template id="tmpl-youtube">
+  <div class="item-block managed-item youtube-admin-item">
+    <div class="managed-card-header"><strong>Yeni YouTube Videosu</strong><button type="button" class="btn managed-delete" data-existing="0">Taslağı Kaldır</button></div>
+    <input type="hidden" name="yt_delete[]" value="0" class="delete-flag">
+    <div class="yt-admin-grid"><div><div class="form-row"><label class="fld-label">Video URL</label><input class="fld" name="yt_url[]" placeholder="https://www.youtube.com/watch?v=..." data-yt-url></div>
+    <div class="form-row"><label class="fld-label">Başlık (opsiyonel)</label><input class="fld" name="yt_title[]"></div><div class="yt-admin-meta">YouTube bağlantısını girince sağdaki küçük resim otomatik güncellenir.</div></div><div class="yt-admin-preview yt-preview-empty" data-yt-preview><div class="yt-preview-placeholder"><?php echo icon('Youtube'); ?><span>Video bağlantısını girin</span><small>Önizleme burada görünecek</small></div></div></div>
+  </div>
+</template>
+
+
+<script>
+(function(){
+ document.querySelectorAll('[data-tab-jump]').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();window.location.href='?tab='+encodeURIComponent(b.getAttribute('data-tab-jump')||'genel');});});
+ const modal=document.getElementById('ytAdminModal'), frame=document.getElementById('ytAdminModalFrame');
+ function idFromUrl(v){const u=String(v||'').trim();if(/^[A-Za-z0-9_-]{11}$/.test(u))return u;for(const re of [/[?&]v=([A-Za-z0-9_-]{11})/,/youtu\.be\/([A-Za-z0-9_-]{11})/,/\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{11})/]){const m=u.match(re);if(m)return m[1];}return '';}
+ function render(w){if(!w)return;const i=w.querySelector('[data-yt-url]'),b=w.querySelector('[data-yt-preview]');if(!i||!b)return;const vid=idFromUrl(i.value);b.dataset.videoId=vid;if(!vid){b.classList.add('yt-preview-empty');b.innerHTML='<div class="yt-preview-placeholder"><span>Video bağlantısını girin</span><small>Önizleme burada görünecek</small></div>';return;}b.classList.remove('yt-preview-empty');b.innerHTML='<img src="https://i.ytimg.com/vi/'+encodeURIComponent(vid)+'/hqdefault.jpg" alt="YouTube önizleme" loading="lazy"><button type="button" class="yt-admin-play" data-yt-preview-open data-video-id="'+vid+'"><span><?php echo icon('Play'); ?></span>Önizle</button>';}
+ function open(vid,title){if(!modal||!frame||!vid)return;const safe=String(title||'YouTube önizleme').replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});modal.classList.add('open');frame.innerHTML='<iframe src="https://www.youtube.com/embed/'+encodeURIComponent(vid)+'?autoplay=1&rel=0&playsinline=1" title="'+safe+'" loading="eager" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';}
+ function close(){if(modal){modal.classList.remove('open');}if(frame)frame.innerHTML='';}
+ document.querySelectorAll('[data-yt-url]').forEach(function(i){i.addEventListener('input',function(){render(i.closest('.youtube-admin-item'));});render(i.closest('.youtube-admin-item'));});
+ document.addEventListener('click',function(e){const btn=e.target.closest('[data-yt-preview-open]');if(btn){e.preventDefault();const card=btn.closest('.youtube-admin-item');const t=card&&card.querySelector('[name="yt_title[]"]');open(btn.getAttribute('data-video-id')||'',t?t.value:'YouTube önizleme');}if(e.target.closest('[data-yt-admin-close]'))close();});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+ window.__renderYoutubePreview=render;
+})();
+</script>
+
+<div class="yt-modal" id="ytAdminModal" role="dialog" aria-modal="true"><div class="yt-modal-inner"><button type="button" class="yt-close" data-yt-admin-close aria-label="Kapat"><?php echo icon('X'); ?>Kapat</button><div class="yt-frame" id="ytAdminModalFrame"></div></div></div>
+
+<script>
+(function(){
+  const active = <?php echo json_encode($activeTab); ?>;
+  const tabs = document.querySelectorAll('.admin-tab');
+  const panels = document.querySelectorAll('.admin-panel');
+  function show(tab){
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+    panels.forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
+    try { history.replaceState(null,'','?tab=' + tab); } catch(e) {}
+  }
+  tabs.forEach(t => t.addEventListener('click', () => { show(t.dataset.tab); window.scrollTo({top:0,behavior:'smooth'}); }));
+  show(active);
+})();
+</script>
+
+
+<script>
+(function(){
+  const csrf = <?php echo json_encode($tok); ?>;
+  const maxFile = 25 * 1024 * 1024;
+
+  function upload(file, callback, statusEl){
+    if(!file) return;
+    if(file.size > maxFile){ if(statusEl) statusEl.textContent = 'Dosya 25 MB sınırını aşıyor.'; return; }
+    const fd = new FormData();
+    fd.append('file',file); fd.append('csrf',csrf);
+    if(statusEl) statusEl.textContent='Yükleniyor...';
+    fetch('upload.php',{method:'POST',body:fd,headers:{'X-CSRF':csrf}})
+      .then(r => r.json().catch(()=>({ok:false,error:'Sunucu yanıtı okunamadı.'})))
+      .then(d => { if(d && d.ok){ if(statusEl) statusEl.textContent='Yüklendi ✓'; callback(d); } else if(statusEl){ statusEl.textContent=d && d.error ? d.error : 'Yükleme başarısız.'; } })
+      .catch(()=>{ if(statusEl) statusEl.textContent='Yükleme başarısız.'; });
+  }
+
+  function renderDocs(wrap){
+    const list = wrap.querySelector('[data-docs-list]');
+    const hidden = wrap.querySelector('[data-docs-json]');
+    if(!list || !hidden) return;
+    let arr=[];
+    try{ arr=JSON.parse(hidden.value||'[]'); }catch(e){ arr=[]; }
+    if(!Array.isArray(arr)) arr=[];
+    list.innerHTML='';
+    arr.forEach((doc,idx)=>{
+      const row=document.createElement('div'); row.className='doc-item';
+      const a=document.createElement('a'); a.href=doc.url; a.target='_blank'; a.rel='noopener'; a.className='doc-name'; a.textContent=doc.name||'Belge';
+      const del=document.createElement('button'); del.type='button'; del.className='doc-del'; del.textContent='Kaldır';
+      del.addEventListener('click',()=>{ arr.splice(idx,1); hidden.value=JSON.stringify(arr); renderDocs(wrap); });
+      row.appendChild(a); row.appendChild(del); list.appendChild(row);
+    });
+  }
+
+  document.querySelectorAll('[data-docs]').forEach(renderDocs);
+
+  document.addEventListener('change', function(e){
+    const el=e.target;
+    if(el.matches('[data-upload-input]')){
+      const wrap=el.closest('[data-upload]'); if(!wrap) return;
+      const target=wrap.querySelector('[data-upload-target]');
+      const status=wrap.querySelector('[data-upload-status]');
+      const prev=wrap.querySelector('[data-upload-preview]');
+      upload(el.files && el.files[0], d=>{ if(target) target.value=d.url; if(prev){ prev.src=d.url; prev.style.display='block'; } }, status);
+      el.value='';
+    }
+    if(el.matches('[data-append-input]')){
+      const wrap=el.closest('[data-append]'); if(!wrap) return;
+      const target=wrap.querySelector('[data-append-target]');
+      const status=wrap.querySelector('[data-append-status]');
+      upload(el.files && el.files[0], d=>{ if(target){ const cur=target.value.replace(/\s+$/,''); target.value=(cur?cur+'\n':'')+d.url; } }, status);
+      el.value='';
+    }
+    if(el.matches('[data-docs-input]')){
+      const wrap=el.closest('[data-docs]'); if(!wrap) return;
+      const hidden=wrap.querySelector('[data-docs-json]');
+      const status=wrap.querySelector('[data-docs-status]');
+      upload(el.files && el.files[0], d=>{ let arr=[]; try{arr=JSON.parse(hidden.value||'[]');}catch(e){arr=[];} if(!Array.isArray(arr))arr=[]; arr.push({name:d.name,url:d.url}); hidden.value=JSON.stringify(arr); renderDocs(wrap); }, status);
+      el.value='';
+    }
+  });
+
+  function bindDelete(card){
+    if(!card || card.dataset.deleteBound==='1') return;
+    const button=card.querySelector('.managed-delete'); if(!button) return;
+    card.dataset.deleteBound='1';
+    button.addEventListener('click',()=>{
+      const existing=button.dataset.existing==='1';
+      const titleInput=card.querySelector('input[name$="_title[]"],input[name="p_title[]"],textarea[name="paragraph_content[]"]');
+      const title=titleInput && titleInput.value.trim() ? titleInput.value.trim() : (existing?'Bu kayıt':'Bu taslak');
+      const ok=window.confirm(existing ? '"'+title+'" kaydını silmek istediğinize emin misiniz?\n\nKaydet butonuna bastığınızda silinecek.' : 'Bu taslağı kaldırmak istediğinize emin misiniz?');
+      if(!ok) return;
+      const flag=card.querySelector('.delete-flag'); if(flag) flag.value='1';
+      card.style.display='none';
+    });
+  }
+
+  document.querySelectorAll('.managed-item').forEach(bindDelete);
+
+  document.querySelectorAll('.js-add').forEach(button=>{
+    button.addEventListener('click',()=>{
+      const template=document.getElementById(button.dataset.template);
+      const target=document.getElementById(button.dataset.target);
+      if(!template || !target) return;
+      const fragment=template.content.cloneNode(true);
+      target.appendChild(fragment);
+      const card=target.lastElementChild; card.querySelectorAll('[data-yt-url]').forEach(function(i){i.addEventListener('input',function(){if(window.__renderYoutubePreview)window.__renderYoutubePreview(i.closest('.youtube-admin-item'));});if(window.__renderYoutubePreview)window.__renderYoutubePreview(i.closest('.youtube-admin-item'));});
+      bindDelete(card);
+      card.querySelectorAll('[data-docs]').forEach(renderDocs);
+      const focus=card.querySelector('input:not([type="hidden"]),textarea');
+      if(focus) focus.focus();
+      card.scrollIntoView({behavior:'smooth',block:'center'});
+    });
+  });
+})();
+</script>
+<script>
+(function(){
+  'use strict';
+
+  var RICH_NAMES = new Set([
+    'hero_about','contact_description','about_description','paragraph_content[]','h_text[]',
+    'projects_description','p_desc[]','theater_description','td_desc[]','tw_desc[]',
+    'academic_description','ab_desc[]','at_desc[]','am_desc[]','events_description','e_desc[]',
+    'youtube_description'
+  ]);
+
+  function isRichField(el){
+    return el && el.matches('textarea.fld') && RICH_NAMES.has(el.name);
+  }
+
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  function initialHtml(value){
+    value=String(value||'');
+    if(/<\/?[a-z][\s\S]*>/i.test(value)) return value;
+    return esc(value).replace(/\r\n|\r|\n/g,'<br>');
+  }
+
+  function saveSelection(ed){
+    var sel=window.getSelection();
+    if(!sel || !sel.rangeCount) return;
+    var range=sel.getRangeAt(0);
+    if(ed.contains(range.commonAncestorContainer)){ ed._savedRange=range.cloneRange(); }
+  }
+
+  function restoreSelection(ed){
+    if(!ed._savedRange) return;
+    var sel=window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(ed._savedRange);
+  }
+
+  function sync(ed){
+    var source=ed._richSource;
+    if(!source) return;
+    source.value=ed.innerHTML;
+    source.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+
+  function command(ed,cmd,value){
+    ed.focus();
+    restoreSelection(ed);
+    try{document.execCommand(cmd,false,value===undefined?null:value);}catch(e){}
+    saveSelection(ed);
+    sync(ed);
+    updateState(ed);
+  }
+
+  function makeButton(title,label,cmd,ed){
+    var b=document.createElement('button');
+    b.type='button'; b.title=title; b.setAttribute('aria-label',title); b.textContent=label;
+    b.addEventListener('mousedown',function(e){e.preventDefault();saveSelection(ed);});
+    b.addEventListener('click',function(){command(ed,cmd);});
+    return b;
+  }
+
+  function sep(){var s=document.createElement('span');s.className='rich-sep';return s;}
+
+  function toolbar(ed){
+    var bar=document.createElement('div');bar.className='rich-editor-toolbar';
+
+    bar.appendChild(makeButton('Geri al','↶','undo',ed));
+    bar.appendChild(makeButton('İleri al','↷','redo',ed));
+    bar.appendChild(sep());
+
+    var fmt=document.createElement('select');fmt.title='Biçim';
+    [['p','Paragraf'],['h2','Başlık 2'],['h3','Başlık 3'],['blockquote','Alıntı']].forEach(function(x){var o=document.createElement('option');o.value=x[0];o.textContent=x[1];fmt.appendChild(o);});
+    fmt.addEventListener('mousedown',function(){saveSelection(ed);});
+    fmt.addEventListener('change',function(){command(ed,'formatBlock',fmt.value);});bar.appendChild(fmt);
+
+    var font=document.createElement('select');font.title='Yazı tipi';
+    [['Arial','Arial'],['Georgia','Georgia'],['Times New Roman','Times'],['Verdana','Verdana'],['Trebuchet MS','Trebuchet MS']].forEach(function(x){var o=document.createElement('option');o.value=x[0];o.textContent=x[1];font.appendChild(o);});
+    font.addEventListener('mousedown',function(){saveSelection(ed);});font.addEventListener('change',function(){command(ed,'fontName',font.value);});bar.appendChild(font);
+
+    var size=document.createElement('select');size.title='Yazı boyutu';
+    [['3','Normal'],['4','Büyük'],['5','Daha büyük'],['6','Çok büyük']].forEach(function(x){var o=document.createElement('option');o.value=x[0];o.textContent=x[1];size.appendChild(o);});
+    size.addEventListener('mousedown',function(){saveSelection(ed);});size.addEventListener('change',function(){command(ed,'fontSize',size.value);});bar.appendChild(size);
+    bar.appendChild(sep());
+
+    [['Kalın','B','bold'],['İtalik','I','italic'],['Altı çizili','U','underline'],['Üstü çizili','S','strikeThrough']].forEach(function(x){bar.appendChild(makeButton(x[0],x[1],x[2],ed));});
+    bar.appendChild(sep());
+    [['Sola hizala','≡','justifyLeft'],['Ortala','≡','justifyCenter'],['Sağa hizala','≡','justifyRight'],['İki yana yasla','☰','justifyFull']].forEach(function(x){bar.appendChild(makeButton(x[0],x[1],x[2],ed));});
+    bar.appendChild(sep());
+    bar.appendChild(makeButton('Madde işaretli liste','•','insertUnorderedList',ed));
+    bar.appendChild(makeButton('Numaralı liste','1.','insertOrderedList',ed));
+    bar.appendChild(makeButton('Üst simge','x²','superscript',ed));
+    bar.appendChild(makeButton('Alt simge','x₂','subscript',ed));
+    bar.appendChild(sep());
+
+    var link=makeButton('Bağlantı ekle','🔗','createLink',ed);
+    link.addEventListener('click',function(e){
+      e.preventDefault();restoreSelection(ed);var u=window.prompt('Bağlantı adresi:','https://');
+      if(u===null)return;u=u.trim();if(!u)return;if(!/^(https?:|mailto:|tel:)/i.test(u))u='https://'+u;
+      ed.focus();restoreSelection(ed);try{document.execCommand('createLink',false,u);}catch(x){}sync(ed);saveSelection(ed);
+    });bar.appendChild(link);
+    bar.appendChild(makeButton('Bağlantıyı kaldır','⛓','unlink',ed));
+    bar.appendChild(makeButton('Biçimlendirmeyi temizle','Tx','removeFormat',ed));
+
+    var fg=document.createElement('input');fg.type='color';fg.value='#ffffff';fg.title='Yazı rengi';
+    fg.addEventListener('mousedown',function(){saveSelection(ed);});fg.addEventListener('input',function(){command(ed,'foreColor',fg.value);});bar.appendChild(fg);
+    var bg=document.createElement('input');bg.type='color';bg.value='#fff2a8';bg.title='Vurgu rengi';
+    bg.addEventListener('mousedown',function(){saveSelection(ed);});bg.addEventListener('input',function(){command(ed,'hiliteColor',bg.value);});bar.appendChild(bg);
+    bar.appendChild(makeButton('Yatay çizgi','―','insertHorizontalRule',ed));
+    return bar;
+  }
+
+  function updateState(ed){
+    if(!ed._richToolbar)return;
+    ed._richToolbar.querySelectorAll('[data-cmd]').forEach(function(){});
+  }
+
+  function enhance(source){
+    if(!isRichField(source) || source.dataset.richReady==='1')return;
+    source.dataset.richReady='1';source.classList.add('rich-source');
+    var wrap=document.createElement('div');wrap.className='rich-editor-wrap';
+    var ed=document.createElement('div');ed.className='rich-editor-content';ed.contentEditable='true';ed.setAttribute('spellcheck','true');
+    ed.dataset.placeholder=source.getAttribute('placeholder')||'Metninizi yazın...';ed.innerHTML=initialHtml(source.value);ed._richSource=source;
+    var bar=toolbar(ed);ed._richToolbar=bar;wrap.appendChild(bar);wrap.appendChild(ed);
+    source.parentNode.insertBefore(wrap,source);source.style.display='none';
+    ed.addEventListener('input',function(){sync(ed);});
+    ed.addEventListener('keyup',function(){saveSelection(ed);});
+    ed.addEventListener('mouseup',function(){saveSelection(ed);});
+    ed.addEventListener('focus',function(){saveSelection(ed);});
+    ed.addEventListener('blur',function(){sync(ed);});
+  }
+
+  function scan(root){(root||document).querySelectorAll('textarea.fld').forEach(enhance);}
+  scan(document);
+  new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1)scan(n);});});}).observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('submit',function(){document.querySelectorAll('.rich-editor-content').forEach(sync);},true);
+})();
+</script>
+</body>
+</html>

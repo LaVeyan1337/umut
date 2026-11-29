@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "^(auth\.php|backup_lib\.php|cron_backup\.php|layout\.php|cms_common\.php)$">
+    Require all denied
+</FilesMatch>

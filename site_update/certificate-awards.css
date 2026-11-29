@@ -1,0 +1,33 @@
+
+
+/* ================= SERTİFİKA VE ÖDÜLLER ================= */
+.certificate-award-groups{display:flex;flex-direction:column;gap:38px}
+.certificate-award-section{min-width:0}
+.certificate-award-section-heading{display:flex;align-items:center;gap:18px;margin:0 0 20px}
+.certificate-award-section-heading h2,.certificate-award-section-heading h3{margin:0;flex:0 1 auto;font-size:clamp(1.25rem,2vw,1.75rem);line-height:1.2;color:hsl(var(--foreground))}
+.certificate-award-divider{display:block;height:1px;flex:1;min-width:24px;background:linear-gradient(90deg,hsl(var(--primary)/.65),hsl(var(--border)/.45));}
+.certificate-award-grid{align-items:stretch}
+.certificate-award-card{min-width:0;overflow:hidden;display:flex;flex-direction:column}
+.certificate-award-gallery{padding:16px 16px 0}
+.certificate-award-gallery .media-gallery-shell{width:100%;min-width:0}
+.certificate-award-gallery .media-gallery{padding:0 0 7px}
+.certificate-award-gallery .gallery-item{flex-basis:100%;aspect-ratio:4/3;max-height:360px;border-radius:13px}
+.certificate-award-card .event-body{display:flex;flex:1;flex-direction:column;padding:20px}
+.certificate-award-card .event-body h3{margin:13px 0 0;font-size:1.08rem;line-height:1.4;overflow-wrap:anywhere}
+.certificate-award-card .event-description{margin-top:12px}
+.certificate-award-card .project-badge-inline{align-self:flex-start}
+.certificate-award-card .event-meta{margin-top:12px}
+.certificate-awards-more{display:flex;justify-content:center;margin-top:30px}
+.about-radio-layout .project-stack{gap:26px}
+.about-radio-layout .about-bio-body{padding-top:34px;padding-bottom:34px}
+.about-radio-layout .about-bio-copy{max-width:920px;line-height:1.82}
+.about-radio-layout .about-bio-paragraph + .about-bio-paragraph{margin-top:16px}
+.about-radio-layout .project-body .rich-collapsible{margin-top:6px}
+@media(max-width:760px){
+ .certificate-award-groups{gap:28px}
+ .certificate-award-section-heading{gap:10px;margin-bottom:15px}
+ .certificate-award-gallery{padding:12px 12px 0}
+ .certificate-award-card .event-body{padding:16px}
+ .certificate-award-gallery .gallery-item{max-height:260px}
+}
+/* ================= END SERTİFİKA VE ÖDÜLLER ================= */
