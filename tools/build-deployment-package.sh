@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Deployment package builder v1.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
