@@ -1,5 +1,5 @@
 /*
- * UMUT SARIARSLAN — ATMOSPHERIC GLASS / ADMIN THEME 3.2
+ * UMUT SARIARSLAN — ATMOSPHERIC GLASS / ADMIN THEME 3.4
  * Admin-only. Public website styles are not modified.
  * Design: smoky, layered glass; warm amber light; integrated workspace.
  */
@@ -1063,4 +1063,113 @@ body.cp-image-viewer-open { overflow:hidden; }
   #cpApp .rich-select-font-control .rich-select-trigger{width:126px}
   #cpApp .rich-select-format-control .rich-select-trigger{width:120px}
   #cpApp .rich-editor-content{min-height:180px;padding:14px!important}
+}
+
+
+/* 3.4 — consistent finish across every administration module */
+#cpApp .cp-card-head{min-width:0;flex-wrap:wrap;row-gap:10px}
+#cpApp .cp-card-head>div{min-width:0}
+#cpApp .cp-grid-2{grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr);gap:16px}
+#cpApp .cp-grid-2>.cp-card{min-width:0}
+#cpApp .cp-table-wrap{max-width:100%;overflow:auto;border-radius:16px!important;border:1px solid var(--cg-line)!important}
+#cpApp .cp-table{min-width:580px;border-collapse:separate;border-spacing:0}
+#cpApp .cp-table th{position:sticky;top:0;z-index:2;white-space:nowrap}
+#cpApp .cp-table td{vertical-align:middle}
+#cpApp .cp-table tr:last-child td{border-bottom:0}
+#cpApp .cp-table a{color:var(--cg-gold-strong);text-underline-offset:3px}
+#cpApp .cp-badge{display:inline-flex;align-items:center;justify-content:center;min-height:24px;white-space:nowrap;font-weight:700}
+#cpApp .cp-field{min-width:0;gap:7px}
+#cpApp .cp-field label{color:var(--cg-muted)!important;font-size:11px;font-weight:700;line-height:1.45}
+#cpApp .cp-field input:not([type=checkbox]):not([type=radio]):not([type=color]),
+#cpApp .cp-field select,#cpApp .cp-field textarea,
+#cpApp input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=color]),
+#cpApp select,#cpApp textarea{
+  box-sizing:border-box;max-width:100%;min-width:0;min-height:42px;
+  border:1px solid var(--cg-line-strong)!important;border-radius:13px!important;
+  color:var(--cg-text)!important;background:var(--cg-field)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.055);
+  font:500 12px/1.5 var(--cg-font);transition:border-color .18s,box-shadow .18s,background .18s;
+}
+#cpApp textarea{min-height:104px;resize:vertical;padding:12px 13px!important}
+#cpApp input[type=checkbox],#cpApp input[type=radio]{accent-color:var(--cg-gold);width:16px;height:16px;vertical-align:middle}
+#cpApp input[type=color]{width:48px;min-width:48px;height:42px;padding:4px;border-radius:12px!important}
+#cpApp input:focus-visible,#cpApp select:focus-visible,#cpApp textarea:focus-visible,
+#cpApp button:focus-visible,#cpApp a:focus-visible{
+  outline:2px solid var(--cg-gold-strong)!important;outline-offset:2px;
+}
+#cpApp select option{color:#eaf0f7;background:#17212d}
+html[data-cp-theme="light"] #cpApp select option{color:#24384d;background:#f7fafe}
+#cpApp .cp-form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 18px}
+#cpApp .cp-form-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px}
+#cpApp .cp-btn{min-height:38px;padding:9px 13px;border-radius:13px!important;white-space:normal;text-align:center}
+#cpApp .cp-btn svg{flex:0 0 auto}
+#cpApp .cp-alert{padding:13px 16px;margin-bottom:18px;border-radius:15px!important;line-height:1.6}
+#cpApp .cp-note{border-radius:17px!important}
+#cpApp details{border:1px solid var(--cg-line);border-radius:16px;background:rgba(255,255,255,.025);overflow:visible}
+#cpApp details+details{margin-top:10px}
+#cpApp details>summary{cursor:pointer;list-style:none;padding:15px 17px;color:var(--cg-text);font-weight:700}
+#cpApp details>summary::-webkit-details-marker{display:none}
+#cpApp details[open]>summary{border-bottom:1px solid var(--cg-line)}
+#cpApp details>*:not(summary){max-width:100%}
+#cpApp .cp-message-layout{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:16px}
+#cpApp .cp-message-row{color:var(--cg-text);border-color:var(--cg-line);transition:background .18s}
+#cpApp .cp-message-row:hover,#cpApp .cp-message-row.selected{background:rgba(255,255,255,.065)}
+#cpApp .cp-message-copy small,#cpApp .cp-message-copy>span,#cpApp .cp-message-row time{color:var(--cg-muted)}
+#cpApp .cp-message-meta dt{color:var(--cg-muted)}
+#cpApp .cp-message-meta dd{color:var(--cg-text)}
+#cpApp .cp-message-body{color:var(--cg-text);background:rgba(0,0,0,.12);border-color:var(--cg-line);border-radius:15px}
+html[data-cp-theme="light"] #cpApp .cp-message-body{background:rgba(255,255,255,.42)}
+#cpApp .cp-message-detail .cp-card-head small{color:var(--cg-muted)}
+#cpApp .cp-analytics-legend i{height:7px;width:7px;border-radius:3px}
+#cpApp .cp-analytics-legend span:first-child i{background:#e6a34f}
+#cpApp .cp-analytics-legend span:nth-child(2) i{background:#83b6e7}
+#cpApp .cp-analytics-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#cpApp .cp-analytics-toolbar a{border-radius:999px}
+#cpApp .cp-page-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cpApp .cp-page-item{min-width:0;border-radius:15px!important}
+#cpApp .cp-page-item-copy{min-width:0}
+#cpApp .cp-page-item small{white-space:normal;line-height:1.4}
+#cpApp .cp-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cpApp .cp-quick a{min-width:0;line-height:1.4}
+#cpApp .cp-footer{color:var(--cg-subtle)}
+#cpApp .cp-nav-count{border:1px solid rgba(255,255,255,.22);box-shadow:0 3px 12px rgba(0,0,0,.24)}
+.admin-body .admin-card{min-width:0;overflow:visible;border-radius:22px!important}
+.admin-body .admin-card .admin-card{border-radius:16px!important}
+.admin-body .btn,.admin-body button,.admin-body input[type=submit]{border-radius:12px!important}
+.admin-body input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=color]),
+.admin-body textarea,.admin-body select{
+  box-sizing:border-box;max-width:100%;min-width:0;border-radius:12px!important;
+  color:var(--cg-text)!important;background:var(--cg-field)!important;
+  border:1px solid var(--cg-line-strong)!important;line-height:1.5;
+}
+.admin-body input[type=checkbox],.admin-body input[type=radio]{accent-color:var(--cg-gold)}
+.admin-body label{line-height:1.45}
+.admin-body .admin-tabs{max-width:100%;overflow:visible}
+.admin-body .admin-tab{white-space:normal}
+@media(max-width:980px){
+  #cpApp .cp-grid-2,#cpApp .cp-message-layout{grid-template-columns:minmax(0,1fr)}
+  #cpApp .cp-message-list{max-height:420px}
+}
+@media(max-width:720px){
+  #cpApp .cp-content{padding:22px 15px 38px}
+  #cpApp .cp-page-head{margin-bottom:20px}
+  #cpApp .cp-page-head h1{font-size:25px!important}
+  #cpApp .cp-card-head{padding:14px 15px}
+  #cpApp .cp-card-body{padding:15px}
+  #cpApp .cp-form-grid{grid-template-columns:minmax(0,1fr)}
+  #cpApp .cp-field.full{grid-column:auto}
+  #cpApp .cp-form-actions{justify-content:stretch}
+  #cpApp .cp-form-actions .cp-btn{flex:1 1 auto}
+  #cpApp .cp-page-list,#cpApp .cp-quick{grid-template-columns:minmax(0,1fr)}
+  #cpApp .cp-table{min-width:560px}
+  #cpApp .cp-message-row{gap:8px;padding:12px}
+  #cpApp .cp-message-row time{white-space:normal;text-align:right;max-width:76px}
+  #cpApp .cp-analytics-columns{min-width:0}
+}
+@media(max-width:420px){
+  #cpApp .cp-stats .cp-stat{padding:12px 10px}
+  #cpApp .cp-stats .cp-stat strong{font-size:19px}
+  #cpApp .cp-btn{padding:8px 10px}
+  #cpApp .cp-message-filters{width:100%}
+  #cpApp .cp-message-filters .cp-btn{flex:1 1 auto}
 }
