@@ -156,6 +156,7 @@
     row.classList.add('resource-field');
 
     const label = row.querySelector('.fld-label');
+    const hidden = row.querySelector('[data-docs-json]');
     const list = row.querySelector('[data-docs-list]');
     const uploadLabel = first(row, ['.upload-controls .upload-btn', '.upload-btn']);
     const status = row.querySelector('[data-docs-status]');
@@ -182,6 +183,7 @@
     }
 
     const children = [head];
+    if (hidden) children.push(hidden);
     if (list) children.push(list);
     children.push(uploadRow);
     row.replaceChildren(...children);
