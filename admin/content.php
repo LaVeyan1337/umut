@@ -703,7 +703,6 @@ cp_layout_start($tabTitles[$activeTab] ?? 'İçerik Yönetimi', $tabNav[$activeT
 </style>
 <style>@import url("glass-theme.css?v=3.4.0");</style>
 <link rel="stylesheet" href="rich-editor-controls.css?v=3.4.0">
-<link rel="stylesheet" href="admin-layout-refinement.css?v=4.0.0">
 <link rel="stylesheet" href="admin-liquid-glass.css?v=5.0.0">
 <div class="admin-body">
 <div class="admin-main">
