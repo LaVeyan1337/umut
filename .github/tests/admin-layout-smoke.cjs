@@ -1,18 +1,76 @@
 const { chromium } = require('playwright');
-(async()=>{
- const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
- const page=await browser.newPage();
- const errors=[]; page.on('pageerror',e=>errors.push(e.message));
- for(const width of [1440,1280,1180,1024,981,980,900,720,390,320]){
-  await page.setViewportSize({width,height:900});
-  await page.goto('file://'+process.cwd()+'/.github/tests/admin-layout-fixture.html');
-  await page.waitForTimeout(80);
-  const state=await page.evaluate(()=>{const q=s=>document.querySelector(s),r=e=>{const x=e.getBoundingClientRect();return {x:x.x,left:x.left,right:x.right,width:x.width}};return {vw:innerWidth,doc:document.documentElement.scrollWidth,body:document.body.scrollWidth,sidebar:r(q('.cp-sidebar')),main:r(q('.cp-main')),content:r(q('.cp-content')),adminMain:r(q('.admin-main')),adminPadding:getComputedStyle(q('.admin-main')).paddingLeft,itemBg:getComputedStyle(q('.item-block')).backgroundColor,itemBorders:['Top','Right','Bottom','Left'].map(x=>getComputedStyle(q('.item-block'))['border'+x+'Width']),overflow:[...document.querySelectorAll('#cpApp *')].map(e=>({tag:e.tagName,cls:typeof e.className==='string'?e.className:'',right:e.getBoundingClientRect().right})).filter(x=>x.right>innerWidth+1).slice(0,8)}}});
-  if(state.doc>width+1||state.body>width+1||state.overflow.length) throw new Error('Horizontal overflow at '+width+': '+JSON.stringify(state));
-  if(width>980 && Math.abs(state.main.left-state.sidebar.width)>2) throw new Error('Desktop rail alignment failed at '+width+': '+JSON.stringify(state));
-  if(width<=980){await page.locator('#cpMenuToggle').click();const open=await page.locator('.cp-sidebar').evaluate(e=>getComputedStyle(e).transform);if(open==='matrix(1, 0, 0, 1, 0, 0)'){}else{const tx=await page.locator('.cp-sidebar').evaluate(e=>e.getBoundingClientRect().left);if(Math.abs(tx)>2)throw new Error('Mobile drawer failed at '+width+' left='+tx)}}
-  console.log('PASS viewport '+width+'px');
- }
- if(errors.length)throw new Error('Browser errors: '+errors.join('; '));
- await browser.close();
-})().catch(e=>{console.error(e);process.exit(1)});
+
+(async () => {
+  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+
+  for (const width of [1440, 1280, 1180, 1024, 981, 980, 900, 720, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('file://' + process.cwd() + '/.github/tests/admin-layout-fixture.html');
+    await page.waitForTimeout(60);
+
+    const state = await page.evaluate(() => {
+      const get = selector => document.querySelector(selector);
+      const rect = element => {
+        const box = element.getBoundingClientRect();
+        return { left: box.left, right: box.right, width: box.width };
+      };
+      const item = get('.item-block');
+      const itemStyle = getComputedStyle(item);
+      const overflow = [...document.querySelectorAll('#cpApp *')]
+        .map(element => ({
+          tag: element.tagName,
+          cls: typeof element.className === 'string' ? element.className : '',
+          right: element.getBoundingClientRect().right
+        }))
+        .filter(element => element.right > innerWidth + 1)
+        .slice(0, 8);
+
+      return {
+        viewport: innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        bodyWidth: document.body.scrollWidth,
+        sidebar: rect(get('.cp-sidebar')),
+        main: rect(get('.cp-main')),
+        content: rect(get('.cp-content')),
+        adminMain: rect(get('.admin-main')),
+        adminPadding: getComputedStyle(get('.admin-main')).paddingLeft,
+        itemBackground: itemStyle.backgroundColor,
+        itemBorders: ['Top', 'Right', 'Bottom', 'Left'].map(side => itemStyle['border' + side + 'Width']),
+        overflow
+      };
+    });
+
+    if (state.documentWidth > width + 1 || state.bodyWidth > width + 1 || state.overflow.length) {
+      throw new Error('Horizontal overflow at ' + width + 'px: ' + JSON.stringify(state));
+    }
+
+    if (width > 980 && Math.abs(state.main.left - state.sidebar.width) > 2) {
+      throw new Error('Desktop rail alignment failed at ' + width + 'px: ' + JSON.stringify(state));
+    }
+
+    if (state.adminPadding !== '0px') {
+      throw new Error('Duplicate content gutter remains at ' + width + 'px: ' + state.adminPadding);
+    }
+
+    if (state.itemBorders[0] !== '0px' || state.itemBorders[1] !== '0px' || state.itemBorders[3] !== '0px') {
+      throw new Error('Nested item still has a framed border at ' + width + 'px: ' + JSON.stringify(state.itemBorders));
+    }
+
+    if (width <= 980) {
+      await page.locator('#cpMenuToggle').click();
+      const left = await page.locator('.cp-sidebar').evaluate(element => element.getBoundingClientRect().left);
+      if (Math.abs(left) > 2) throw new Error('Mobile drawer failed at ' + width + 'px; left=' + left);
+    }
+
+    console.log('PASS viewport ' + width + 'px');
+  }
+
+  if (errors.length) throw new Error('Browser errors: ' + errors.join('; '));
+  await browser.close();
+})().catch(error => {
+  console.error(error);
+  process.exit(1);
+});
