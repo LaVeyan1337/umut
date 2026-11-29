@@ -115,7 +115,7 @@ function cp_layout_start(string $title, string $activeKey, string $description =
 .cp-nav-count{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:#c94b52;color:#fff;font-size:10px;font-weight:800;line-height:1;box-shadow:0 2px 8px #0003}
 </style>
 <link rel="stylesheet" href="glass-theme.css?v=3.4.0">
-<link rel="stylesheet" href="admin-liquid-glass.css?v=8.2.0">
+<link rel="stylesheet" href="admin-liquid-glass.css?v=9.0.0">
 </head>
 <body class="cp-admin-shell">
 <svg class="cp-glass-defs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -158,9 +158,13 @@ function cp_layout_start(string $title, string $activeKey, string $description =
 <div class="cp-overlay" id="cpOverlay"></div>
 <div class="cp-main">
 <header class="cp-topbar">
-  <div style="display:flex;align-items:center;gap:13px;min-width:0">
+  <div class="cp-topbar-context">
     <button class="cp-btn cp-mobile-toggle" id="cpMenuToggle" type="button" aria-label="Menüyü aç">☰</button>
-    <div class="cp-breadcrumb"><span>Yönetim Merkezi</span><?php echo cp_icon('chevron'); ?><strong><?php echo e($title); ?></strong></div>
+    <div class="cp-breadcrumb" aria-label="Sayfa yolu">
+      <span class="cp-breadcrumb-root">Yönetim Merkezi</span>
+      <?php echo cp_icon('chevron'); ?>
+      <strong><?php echo e($title); ?></strong>
+    </div>
   </div>
   <div class="cp-user"><button class="cp-theme-toggle" type="button" data-cp-theme-toggle aria-label="Gündüz moduna geç" title="Gündüz / Gece modu"><svg class="cp-theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><svg class="cp-theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.1A8.5 8.5 0 0 1 9.9 3.5 8.7 8.7 0 1 0 20.5 14.1Z"/></svg><span class="cp-theme-label">Tema</span></button><div class="cp-avatar"><?php echo e($initial); ?></div><div class="cp-user-copy"><strong><?php echo e($me['name'] ?: $me['email']); ?></strong><small>Yönetici</small></div><div class="cp-top-actions"><a class="cp-btn cp-site-link" href="../index.php" target="_blank" rel="noopener"><?php echo cp_icon('eye'); ?><span>Siteyi Gör</span></a></div></div>
 </header>
