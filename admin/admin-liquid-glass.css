@@ -707,7 +707,7 @@ html[data-cp-theme="light"] .admin-body select,html[data-cp-theme="light"] .admi
 #cpApp .cp-analytics-chart-card{overflow:hidden}
 #cpApp .cp-analytics-chart-card .cp-card-body{padding:18px 22px 22px!important}
 #cpApp .cp-analytics-chart{
-  display:block;width:100%;height:clamp(210px,25vw,290px);min-height:210px;
+  display:block;width:100%;height:clamp(210px,25vw,290px)!important;min-height:210px!important;
   padding:8px 8px 20px;border:1px solid var(--lg-line);
   border-radius:17px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
   overflow:hidden;box-sizing:border-box;
@@ -741,10 +741,10 @@ html[data-cp-theme="light"] #cpApp .cp-analytics-chart{
   #cpApp .cp-card .cp-card-head{padding:16px!important}
   #cpApp .cp-card .cp-card-body{padding:16px!important}
   #cpApp .cp-analytics-chart-card .cp-card-body{padding:14px!important}
-  #cpApp .cp-analytics-chart{height:210px;min-height:210px}
+  #cpApp .cp-analytics-chart{height:210px!important;min-height:210px!important}
 }
 @media(max-width:420px){
-  #cpApp .cp-analytics-chart{height:185px;min-height:185px;padding-inline:4px}
+  #cpApp .cp-analytics-chart{height:185px!important;min-height:185px!important;padding-inline:4px}
   #cpApp .cp-analytics-column-group small{font-size:8px}
   #cpApp .cp-range-switch{width:100%}
   #cpApp .cp-range-switch a{flex:1 1 auto;text-align:center}
