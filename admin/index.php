@@ -27,16 +27,27 @@ $visitorReport = site_analytics_report(30);
 $visitorStats = $visitorReport['summary'] ?? site_analytics_summary(30);
 $visitorDaily = $visitorReport['daily'] ?? [];
 $visitorMax = 1;
-foreach ($visitorDaily as $dayRow) $visitorMax = max($visitorMax, (int)($dayRow['views'] ?? 0));
+foreach ($visitorDaily as $dayRow) {
+    $visitorMax = max($visitorMax, (int)($dayRow['views'] ?? 0), (int)($dayRow['visitors'] ?? 0));
+}
 $visitorBars = [];
+$visitorPeakDay = null;
 foreach ($visitorDaily as $dayRow) {
     $views = (int)($dayRow['views'] ?? 0);
+    $visitors = (int)($dayRow['visitors'] ?? 0);
     $visitorBars[] = [
         'day' => (string)($dayRow['day'] ?? ''),
         'views' => $views,
-        'height' => max(2, (int)round(($views / $visitorMax) * 100)),
+        'visitors' => $visitors,
+        'views_height' => max(2, (int)round(($views / $visitorMax) * 100)),
+        'visitors_height' => max(2, (int)round(($visitors / $visitorMax) * 100)),
     ];
+    if ($visitorPeakDay === null || $visitors > (int)$visitorPeakDay['visitors']) $visitorPeakDay = ['day'=>(string)($dayRow['day'] ?? ''),'visitors'=>$visitors,'views'=>$views];
 }
+$visitorTopPage = $visitorReport['pages'][0] ?? null;
+$visitorTopReferrer = $visitorReport['referrers'][0] ?? null;
+$visitorViewsPerSession = (int)($visitorStats['sessions'] ?? 0) > 0
+    ? (float)$visitorStats['views'] / (int)$visitorStats['sessions'] : null;
 $contentTotal = $projects + $theater + $academic + $awards + $youtube;
 
 cp_layout_start('Kontrol Paneli','dashboard','Site içeriklerini, sayfalarını ve yönetim işlemlerini buradan takip edin.');
@@ -107,20 +118,33 @@ $diskTotal = @disk_total_space(__DIR__);
       <div class="cp-visitor-metric"><small>Sayfa görüntüleme</small><strong><?php echo number_format((int)$visitorStats['views'],0,',','.'); ?></strong></div>
       <div class="cp-visitor-metric"><small>Tekil ziyaretçi</small><strong><?php echo number_format((int)$visitorStats['visitors'],0,',','.'); ?></strong></div>
       <div class="cp-visitor-metric"><small>Oturum</small><strong><?php echo number_format((int)$visitorStats['sessions'],0,',','.'); ?></strong></div>
-      <div class="cp-visitor-metric"><small>Şu an aktif</small><strong><i class="cp-live-dot" aria-hidden="true"></i><?php echo number_format((int)$visitorStats['active'],0,',','.'); ?></strong></div>
+      <div class="cp-visitor-metric"><small>Son 5 dk. aktif oturum</small><strong><i class="cp-live-dot" aria-hidden="true"></i><?php echo number_format((int)$visitorStats['active'],0,',','.'); ?></strong></div>
+      <div class="cp-visitor-metric"><small>Bugün tekil ziyaretçi</small><strong><?php echo number_format((int)($visitorStats['today_visitors'] ?? 0),0,',','.'); ?></strong></div>
     </div>
     <div class="cp-visitor-sparkline">
-      <div class="cp-visitor-sparkline-head"><span>Günlük görüntüleme</span><small>30 gün</small></div>
-      <div class="cp-visitor-bars" role="img" aria-label="Son 30 gün günlük sayfa görüntüleme sütun grafiği">
+      <div class="cp-visitor-sparkline-head">
+        <span>Günlük ziyaretçi ve görüntüleme</span>
+        <span class="cp-visitor-legend"><i class="views"></i> Görüntüleme <i class="visitors"></i> Tekil ziyaretçi</span>
+      </div>
+      <div class="cp-visitor-bars" role="img" aria-label="Son 30 gün günlük tekil ziyaretçi ve sayfa görüntüleme sütun grafiği">
         <?php foreach ($visitorBars as $i => $bar): ?>
-          <div class="cp-visitor-bar-slot" title="<?php echo e($bar['day']); ?> · <?php echo number_format($bar['views'],0,',','.'); ?> görüntüleme">
-            <span class="cp-visitor-bar" style="--bar-height:<?php echo $bar['height']; ?>%"></span>
+          <div class="cp-visitor-bar-slot" title="<?php echo e($bar['day']); ?> · <?php echo number_format($bar['visitors'],0,',','.'); ?> tekil ziyaretçi · <?php echo number_format($bar['views'],0,',','.'); ?> görüntüleme">
+            <span class="cp-visitor-bar-pair">
+              <span class="cp-visitor-bar views" style="--bar-height:<?php echo $bar['views_height']; ?>%"></span>
+              <span class="cp-visitor-bar visitors" style="--bar-height:<?php echo $bar['visitors_height']; ?>%"></span>
+            </span>
             <?php if ($i % 5 === 0 || $i === count($visitorBars) - 1): ?><small><?php echo e($bar['day'] !== '' ? date('d.m', strtotime($bar['day'])) : ''); ?></small><?php endif; ?>
           </div>
         <?php endforeach; ?>
         <?php if (!$visitorBars): ?><span class="cp-help">Henüz günlük ziyaret kaydı yok.</span><?php endif; ?>
       </div>
     </div>
+  </div>
+  <div class="cp-visitor-highlights">
+    <div><small>En yoğun gün</small><strong><?php echo $visitorPeakDay && $visitorPeakDay['visitors'] > 0 ? e(date('d.m.Y',strtotime($visitorPeakDay['day']))) . ' · ' . number_format($visitorPeakDay['visitors'],0,',','.') . ' kişi' : 'Henüz veri yok'; ?></strong></div>
+    <div><small>En çok görüntülenen sayfa</small><strong><?php echo $visitorTopPage ? e($visitorTopPage['page_title'] ?: $visitorTopPage['page_path']) : 'Henüz veri yok'; ?></strong></div>
+    <div><small>Oturum başına görüntüleme</small><strong><?php echo $visitorViewsPerSession !== null ? number_format($visitorViewsPerSession,1,',','.') : 'Henüz veri yok'; ?></strong></div>
+    <div><small>Öne çıkan yönlendirme</small><strong><?php echo $visitorTopReferrer ? e($visitorTopReferrer['referrer_host']) : 'Doğrudan / kayıt yok'; ?></strong></div>
   </div>
 </section>
 <?php else: ?>
