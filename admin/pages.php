@@ -2,14 +2,51 @@
 require_once __DIR__ . '/cms_common.php';
 cms_require_table('cms_pages');
 $pdo=db();
+function ensure_page_revisions(PDO $pdo): void {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS cms_page_revisions (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      page_id BIGINT UNSIGNED NOT NULL,
+      title VARCHAR(190) NOT NULL,
+      slug VARCHAR(190) NOT NULL,
+      eyebrow VARCHAR(190) NOT NULL DEFAULT '',
+      summary TEXT NULL,
+      content LONGTEXT NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'draft',
+      sort_order INT NOT NULL DEFAULT 0,
+      meta_title VARCHAR(255) NOT NULL DEFAULT '',
+      meta_description VARCHAR(320) NOT NULL DEFAULT '',
+      og_image VARCHAR(500) NOT NULL DEFAULT '',
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      KEY idx_cms_page_revisions_page (page_id, created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}
+ensure_page_revisions($pdo);
+
 if($_SERVER['REQUEST_METHOD']==='POST'){
     cms_require_csrf();
     $action=(string)($_POST['action']??'save');
     try{
+        if($action==='restore'){
+            $rid=(int)($_POST['revision_id']??0);
+            $st=$pdo->prepare('SELECT * FROM cms_page_revisions WHERE id=? LIMIT 1');$st->execute([$rid]);$rev=$st->fetch();
+            if(!$rev) throw new RuntimeException('Geçmiş sürüm bulunamadı.');
+            $st=$pdo->prepare('UPDATE cms_pages SET title=?,slug=?,eyebrow=?,summary=?,content=?,status=?,sort_order=?,meta_title=?,meta_description=?,og_image=? WHERE id=?');
+            $st->execute([$rev['title'],$rev['slug'],$rev['eyebrow'],$rev['summary'],$rev['content'],$rev['status'],$rev['sort_order'],$rev['meta_title'],$rev['meta_description'],$rev['og_image'],(int)$rev['page_id']]);
+            cms_log('restore','page',(int)$rev['page_id'],'Sayfa geçmiş sürümünden geri yüklendi.');
+            cms_flash_redirect('pages.php?edit='.(int)$rev['page_id'],true,'Geçmiş sürüm geri yüklendi.');
+        }
         if($action==='delete'){
             $id=(int)($_POST['id']??0);$st=$pdo->prepare('DELETE FROM cms_pages WHERE id=?');$st->execute([$id]);cms_log('delete','page',$id,'Özel sayfa silindi.');cms_flash_redirect('pages.php',true,'Sayfa silindi.');
         }
         $id=(int)($_POST['id']??0);
+        if($id>0){
+            $oldSt=$pdo->prepare('SELECT * FROM cms_pages WHERE id=? LIMIT 1');$oldSt->execute([$id]);$old=$oldSt->fetch();
+            if($old){
+                $rv=$pdo->prepare('INSERT INTO cms_page_revisions (page_id,title,slug,eyebrow,summary,content,status,sort_order,meta_title,meta_description,og_image) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
+                $rv->execute([$old['id'],$old['title'],$old['slug'],$old['eyebrow'],$old['summary'],$old['content'],$old['status'],$old['sort_order'],$old['meta_title'],$old['meta_description'],$old['og_image']]);
+            }
+        }
         $title=trim((string)($_POST['title']??''));
         $slug=cms_slug((string)($_POST['slug']??$title));
         $eyebrow=trim((string)($_POST['eyebrow']??''));
@@ -42,6 +79,10 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 $editId=(int)($_GET['edit']??0);$page=['id'=>0,'title'=>'','slug'=>'','eyebrow'=>'','summary'=>'','content'=>'','status'=>'draft','sort_order'=>0,'meta_title'=>'','meta_description'=>'','og_image'=>''];
 if($editId){$st=$pdo->prepare('SELECT * FROM cms_pages WHERE id=? LIMIT 1');$st->execute([$editId]);$found=$st->fetch();if($found)$page=$found;}
 $rows=$pdo->query('SELECT * FROM cms_pages ORDER BY sort_order ASC,updated_at DESC,id DESC')->fetchAll();
+$revisions=[];
+if($editId){
+    $rv=$pdo->prepare('SELECT * FROM cms_page_revisions WHERE page_id=? ORDER BY created_at DESC,id DESC LIMIT 12');$rv->execute([$editId]);$revisions=$rv->fetchAll();
+}
 cp_layout_start('Özel Sayfalar','pages','Mevcut sayfalardan bağımsız yeni içerik sayfaları oluşturun; taslak veya yayın durumunu yönetin.');
 ?>
 <div class="cp-grid-2">
@@ -65,4 +106,26 @@ cp_layout_start('Özel Sayfalar','pages','Mevcut sayfalardan bağımsız yeni i�
 <?php if(!$rows): ?><tr><td colspan="4" class="cp-empty">Henüz özel sayfa oluşturulmamış.</td></tr><?php endif; ?>
 <?php foreach($rows as $r): ?><tr><td><strong><?php echo e($r['title']); ?></strong><br><small class="cp-help">/sayfa.php?slug=<?php echo e($r['slug']); ?></small></td><td><span class="cp-badge <?php echo $r['status']==='published'?'ok':'off'; ?>"><?php echo $r['status']==='published'?'Yayında':'Taslak'; ?></span></td><td><?php echo e(date('d.m.Y H:i',strtotime($r['updated_at']))); ?></td><td><div style="display:flex;gap:6px;align-items:center"><a class="cp-btn" href="pages.php?edit=<?php echo (int)$r['id']; ?>">Düzenle</a><?php if($r['status']==='published'): ?><a class="cp-btn" href="../sayfa.php?slug=<?php echo rawurlencode($r['slug']); ?>" target="_blank" rel="noopener">Gör</a><?php endif; ?><form method="post" onsubmit="return confirm('Bu sayfa silinsin mi?');"><input type="hidden" name="csrf" value="<?php echo e(csrf_token()); ?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>"><button class="cp-btn" type="submit">Sil</button></form></div></td></tr><?php endforeach; ?>
 </tbody></table></div></section></div>
+<?php if($page['id'] && $revisions): ?>
+<section class="cp-card" style="margin-top:18px">
+  <div class="cp-card-head"><div><h2>Değişiklik geçmişi</h2><small class="cp-help">Kaydetmeden önceki sürümler burada tutulur.</small></div><span class="cp-badge"><?php echo count($revisions); ?> sürüm</span></div>
+  <div class="cp-table-wrap"><table class="cp-table"><thead><tr><th>Tarih</th><th>Başlık</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>
+  <?php foreach($revisions as $rev): ?>
+    <tr>
+      <td><?php echo e(date('d.m.Y H:i',strtotime($rev['created_at']))); ?></td>
+      <td><strong><?php echo e($rev['title']); ?></strong><br><small class="cp-help"><?php echo e($rev['slug']); ?></small></td>
+      <td><span class="cp-badge <?php echo $rev['status']==='published'?'ok':'off'; ?>"><?php echo $rev['status']==='published'?'Yayında':'Taslak'; ?></span></td>
+      <td>
+        <form method="post" onsubmit="return confirm('Bu geçmiş sürüm mevcut içeriğin üzerine geri yüklensin mi?');">
+          <input type="hidden" name="csrf" value="<?php echo e(csrf_token()); ?>">
+          <input type="hidden" name="action" value="restore">
+          <input type="hidden" name="revision_id" value="<?php echo (int)$rev['id']; ?>">
+          <button class="cp-btn" type="submit">Bu sürüme dön</button>
+        </form>
+      </td>
+    </tr>
+  <?php endforeach; ?>
+  </tbody></table></div>
+</section>
+<?php endif; ?>
 <?php cp_layout_end(); ?>
