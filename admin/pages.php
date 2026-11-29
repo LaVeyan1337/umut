@@ -3,6 +3,13 @@ require_once __DIR__ . '/cms_common.php';
 cms_require_table('cms_pages');
 $pdo=db();
 function ensure_page_revisions(PDO $pdo): void {
+    if (cms_table_exists('cms_page_revisions')) {
+        $columns = cms_table_columns('cms_page_revisions');
+        if (!in_array('noindex', $columns, true)) {
+            $pdo->exec('ALTER TABLE cms_page_revisions ADD COLUMN noindex TINYINT(1) NOT NULL DEFAULT 0 AFTER og_image');
+        }
+        return;
+    }
     $pdo->exec("CREATE TABLE IF NOT EXISTS cms_page_revisions (
       id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
       page_id BIGINT UNSIGNED NOT NULL,
@@ -16,6 +23,7 @@ function ensure_page_revisions(PDO $pdo): void {
       meta_title VARCHAR(255) NOT NULL DEFAULT '',
       meta_description VARCHAR(320) NOT NULL DEFAULT '',
       og_image VARCHAR(500) NOT NULL DEFAULT '',
+      noindex TINYINT(1) NOT NULL DEFAULT 0,
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (id),
       KEY idx_cms_page_revisions_page (page_id, created_at)
@@ -31,21 +39,27 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
             $rid=(int)($_POST['revision_id']??0);
             $st=$pdo->prepare('SELECT * FROM cms_page_revisions WHERE id=? LIMIT 1');$st->execute([$rid]);$rev=$st->fetch();
             if(!$rev) throw new RuntimeException('Geçmiş sürüm bulunamadı.');
+            $currentSt=$pdo->prepare('SELECT * FROM cms_pages WHERE id=? LIMIT 1');$currentSt->execute([(int)$rev['page_id']]);$current=$currentSt->fetch();
+            if(!$current) throw new RuntimeException('Geri yüklenecek sayfa artık mevcut değil.');
+            $currentMeta=cms_get_page_meta('sayfa:'.$current['slug']);
+            $snapshot=$pdo->prepare('INSERT INTO cms_page_revisions (page_id,title,slug,eyebrow,summary,content,status,sort_order,meta_title,meta_description,og_image,noindex) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
+            $snapshot->execute([$current['id'],$current['title'],$current['slug'],$current['eyebrow'],$current['summary'],$current['content'],$current['status'],$current['sort_order'],$current['meta_title'],$current['meta_description'],$current['og_image'],(int)($currentMeta['noindex']??0)]);
             $st=$pdo->prepare('UPDATE cms_pages SET title=?,slug=?,eyebrow=?,summary=?,content=?,status=?,sort_order=?,meta_title=?,meta_description=?,og_image=? WHERE id=?');
             $st->execute([$rev['title'],$rev['slug'],$rev['eyebrow'],$rev['summary'],$rev['content'],$rev['status'],$rev['sort_order'],$rev['meta_title'],$rev['meta_description'],$rev['og_image'],(int)$rev['page_id']]);
+            $meta=$pdo->prepare('INSERT INTO cms_page_meta (page_key,title,description,og_image,noindex) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE title=VALUES(title),description=VALUES(description),og_image=VALUES(og_image),noindex=VALUES(noindex)');
+            $meta->execute(['sayfa:'.$rev['slug'],$rev['meta_title'],$rev['meta_description'],$rev['og_image'],(int)($rev['noindex']??0)]);
             cms_log('restore','page',(int)$rev['page_id'],'Sayfa geçmiş sürümünden geri yüklendi.');
-            cms_flash_redirect('pages.php?edit='.(int)$rev['page_id'],true,'Geçmiş sürüm geri yüklendi.');
+            header('Location: pages.php?edit='.(int)$rev['page_id'].'&ok=1&msg='.rawurlencode('Geçmiş sürüm geri yüklendi.'));
+            exit;
         }
         if($action==='delete'){
             $id=(int)($_POST['id']??0);$st=$pdo->prepare('DELETE FROM cms_pages WHERE id=?');$st->execute([$id]);cms_log('delete','page',$id,'Özel sayfa silindi.');cms_flash_redirect('pages.php',true,'Sayfa silindi.');
         }
         $id=(int)($_POST['id']??0);
+        $id=(int)($_POST['id']??0);
+        $old=null;
         if($id>0){
             $oldSt=$pdo->prepare('SELECT * FROM cms_pages WHERE id=? LIMIT 1');$oldSt->execute([$id]);$old=$oldSt->fetch();
-            if($old){
-                $rv=$pdo->prepare('INSERT INTO cms_page_revisions (page_id,title,slug,eyebrow,summary,content,status,sort_order,meta_title,meta_description,og_image) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
-                $rv->execute([$old['id'],$old['title'],$old['slug'],$old['eyebrow'],$old['summary'],$old['content'],$old['status'],$old['sort_order'],$old['meta_title'],$old['meta_description'],$old['og_image']]);
-            }
         }
         $title=trim((string)($_POST['title']??''));
         $slug=cms_slug((string)($_POST['slug']??$title));
@@ -63,6 +77,11 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
         if(mb_strlen($title,'UTF-8')>190)throw new RuntimeException('Sayfa başlığı 190 karakteri aşamaz.');
         if(mb_strlen($slug,'UTF-8')>190)throw new RuntimeException('URL kısa adı 190 karakteri aşamaz.');
         if($og!==''&&!cms_safe_url($og,false))throw new RuntimeException('Paylaşım görseli http veya https adresi olmalıdır.');
+        if($old){
+            $oldMeta=cms_get_page_meta('sayfa:'.$old['slug']);
+            $rv=$pdo->prepare('INSERT INTO cms_page_revisions (page_id,title,slug,eyebrow,summary,content,status,sort_order,meta_title,meta_description,og_image,noindex) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
+            $rv->execute([$old['id'],$old['title'],$old['slug'],$old['eyebrow'],$old['summary'],$old['content'],$old['status'],$old['sort_order'],$old['meta_title'],$old['meta_description'],$old['og_image'],(int)($oldMeta['noindex']??0)]);
+        }
         if($status==='published'){
             if($id>0){$st=$pdo->prepare("UPDATE cms_pages SET title=?,slug=?,eyebrow=?,summary=?,content=?,status=?,sort_order=?,meta_title=?,meta_description=?,og_image=?,published_at=COALESCE(published_at,NOW()) WHERE id=?");$st->execute([$title,$slug,$eyebrow,$summary,$content,$status,$sort,$metaTitle,$metaDesc,$og,$id]);}
             else{$st=$pdo->prepare("INSERT INTO cms_pages (title,slug,eyebrow,summary,content,status,sort_order,meta_title,meta_description,og_image,published_at) VALUES (?,?,?,?,?,?,?,?,?,?,NOW())");$st->execute([$title,$slug,$eyebrow,$summary,$content,$status,$sort,$metaTitle,$metaDesc,$og]);$id=(int)$pdo->lastInsertId();}
