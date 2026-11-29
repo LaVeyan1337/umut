@@ -22,6 +22,25 @@ CREATE TABLE IF NOT EXISTS cms_pages (
   KEY idx_cms_pages_status_sort (status, sort_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS cms_page_revisions (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  page_id BIGINT UNSIGNED NOT NULL,
+  title VARCHAR(190) NOT NULL,
+  slug VARCHAR(190) NOT NULL,
+  eyebrow VARCHAR(190) NOT NULL DEFAULT '',
+  summary TEXT NULL,
+  content LONGTEXT NOT NULL,
+  status ENUM('draft','published') NOT NULL DEFAULT 'draft',
+  sort_order INT NOT NULL DEFAULT 0,
+  meta_title VARCHAR(255) NOT NULL DEFAULT '',
+  meta_description VARCHAR(320) NOT NULL DEFAULT '',
+  og_image VARCHAR(500) NOT NULL DEFAULT '',
+  noindex TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_cms_page_revisions_page (page_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS cms_menu_items (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   menu_area ENUM('header','footer') NOT NULL DEFAULT 'header',
