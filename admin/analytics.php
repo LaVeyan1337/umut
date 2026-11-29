@@ -16,30 +16,13 @@ if (empty($summary['ready'])): ?>
 <?php else:
 $daily = $report['daily'] ?? [];
 $maxViews = 1;
-foreach ($daily as $d) $maxViews = max($maxViews, (int)($d['views'] ?? 0));
 $maxVisitors = 1;
-foreach ($daily as $d) $maxVisitors = max($maxVisitors, (int)($d['visitors'] ?? 0));
-$chartW = 1000; $chartH = 216; $left = 28; $right = 18; $top = 18; $bottom = 42;
-$plotW = $chartW - $left - $right; $plotH = $chartH - $top - $bottom;
-$count = max(1, count($daily));
-$viewPts = []; $visitorPts = []; $xLabels = [];
-foreach ($daily as $i => $d) {
-    $x = $left + ($count > 1 ? ($i / ($count - 1)) * $plotW : $plotW / 2);
-    $views = (int)($d['views'] ?? 0); $visitors = (int)($d['visitors'] ?? 0);
-    $yV = $top + $plotH - (($views / $maxViews) * ($plotH - 8));
-    $yU = $top + $plotH - (($visitors / $maxViews) * ($plotH - 8));
-    $viewPts[] = ['x'=>$x,'y'=>$yV,'value'=>$views,'day'=>(string)($d['day'] ?? '')];
-    $visitorPts[] = ['x'=>$x,'y'=>$yU,'value'=>$visitors,'day'=>(string)($d['day'] ?? '')];
+foreach ($daily as $d) {
+    $maxViews = max($maxViews, (int)($d['views'] ?? 0));
+    $maxVisitors = max($maxVisitors, (int)($d['visitors'] ?? 0));
 }
-$toPath = static function(array $pts): string {
-    $parts=[];
-    foreach ($pts as $i=>$p) $parts[] = ($i===0?'M':'L').number_format($p['x'],2,'.',' ').' '.number_format($p['y'],2,'.',' ');
-    return implode(' ', $parts);
-};
-$viewsPath = $toPath($viewPts);
-$visitorsPath = $toPath($visitorPts);
-$areaPath = $viewsPath;
-if ($viewPts) $areaPath .= ' L'.number_format($viewPts[count($viewPts)-1]['x'],2,'.',' ').' '.number_format($top+$plotH,2,'.',' ').' L'.number_format($viewPts[0]['x'],2,'.',' ').' '.number_format($top+$plotH,2,'.',' ').' Z';
+$chartMax = max($maxViews, $maxVisitors, 1);
+$count = max(1, count($daily));
 $labelEvery = max(1, (int)ceil($count / 7));
 ?>
 <div class="cp-analytics-toolbar">
@@ -62,22 +45,17 @@ $labelEvery = max(1, (int)ceil($count / 7));
     <div class="cp-analytics-legend"><span><i></i>Görüntüleme</span><span><i></i>Ziyaretçi</span></div>
   </div>
   <div class="cp-card-body">
-    <div class="cp-analytics-chart" role="img" aria-label="Son <?php echo $days; ?> günlük sayfa görüntüleme ve tekil ziyaretçi grafiği">
-      <svg class="cp-analytics-svg" viewBox="0 0 <?php echo $chartW; ?> <?php echo $chartH; ?>" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="viewsArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#efb15f" stop-opacity=".28"/><stop offset="1" stop-color="#efb15f" stop-opacity="0"/></linearGradient>
-          <linearGradient id="viewsStroke" x1="0" x2="1"><stop offset="0" stop-color="#f1c17b"/><stop offset="1" stop-color="#d88e43"/></linearGradient>
-        </defs>
-        <?php for($g=0;$g<5;$g++): $gy=$top+($plotH*$g/4); $tick=(int)round($maxViews*(1-$g/4)); ?>
-          <line class="cp-analytics-gridline" x1="<?php echo $left; ?>" y1="<?php echo $gy; ?>" x2="<?php echo $chartW-$right; ?>" y2="<?php echo $gy; ?>"/>
-          <text class="cp-analytics-axis-label" x="<?php echo $left-9; ?>" y="<?php echo $gy+4; ?>" text-anchor="end"><?php echo number_format($tick,0,',','.'); ?></text>
-        <?php endfor; ?>
-        <?php if($viewPts): ?><path d="<?php echo e($areaPath); ?>" fill="url(#viewsArea)"/><path class="cp-analytics-line-views" d="<?php echo e($viewsPath); ?>"/><path class="cp-analytics-line-visitors" d="<?php echo e($visitorsPath); ?>"/><?php endif; ?>
-        <?php foreach($viewPts as $i=>$p): if($i % $labelEvery===0 || $i===count($viewPts)-1): ?>
-          <text class="cp-analytics-axis-label" x="<?php echo $p['x']; ?>" y="<?php echo $chartH-12; ?>" text-anchor="middle"><?php echo e(date('d.m',strtotime($p['day']))); ?></text>
-        <?php endif; endforeach; ?>
-        <?php if($viewPts): $last=$viewPts[count($viewPts)-1]; ?><circle class="cp-analytics-point" cx="<?php echo $last['x']; ?>" cy="<?php echo $last['y']; ?>" r="5" fill="#f0b15d"/><?php endif; ?>
-      </svg>
+    <div class="cp-analytics-columns" role="img" aria-label="Son <?php echo $days; ?> günlük sayfa görüntüleme ve tekil ziyaretçi sütun grafiği">
+      <?php foreach ($daily as $i => $day): $views=(int)($day['views']??0); $visitors=(int)($day['visitors']??0); ?>
+        <div class="cp-analytics-column-group" title="<?php echo e(date('d.m.Y',strtotime((string)$day['day']))); ?> · <?php echo number_format($views,0,',','.'); ?> görüntüleme · <?php echo number_format($visitors,0,',','.'); ?> ziyaretçi">
+          <div class="cp-analytics-column-pair">
+            <span class="cp-analytics-column views" style="--column-height:<?php echo max(1,(int)round(($views/$chartMax)*100)); ?>%"></span>
+            <span class="cp-analytics-column visitors" style="--column-height:<?php echo max(1,(int)round(($visitors/$chartMax)*100)); ?>%"></span>
+          </div>
+          <?php if ($i % $labelEvery === 0 || $i === count($daily)-1): ?><small><?php echo e(date('d.m',strtotime((string)$day['day']))); ?></small><?php endif; ?>
+        </div>
+      <?php endforeach; ?>
+      <?php if (!$daily): ?><span class="cp-empty">Henüz günlük ziyaret kaydı yok.</span><?php endif; ?>
     </div>
   </div>
 </section>
