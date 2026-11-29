@@ -701,9 +701,9 @@ cp_layout_start($tabTitles[$activeTab] ?? 'İçerik Yönetimi', $tabNav[$activeT
     .admin-body .certificate-event-item .managed-card-header{margin-bottom:14px}
 
 </style>
-<style>@import url("glass-theme.css?v=3.4.0");</style>
+<!-- glass-theme.css is loaded once by the shared admin layout. -->
 <link rel="stylesheet" href="rich-editor-controls.css?v=3.4.0">
-<link rel="stylesheet" href="admin-liquid-glass.css?v=5.0.0">
+<link rel="stylesheet" href="admin-liquid-glass.css?v=6.0.0">
 <div class="admin-body">
 <div class="admin-main">
   <div class="section-container">
