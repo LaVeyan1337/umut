@@ -116,7 +116,14 @@ function cp_layout_start(string $title, string $activeKey, string $description =
 </style>
 <link rel="stylesheet" href="glass-theme.css?v=3.3.0">
 </head>
-<body class="cp-admin-shell"><div class="cp-app" id="cpApp">
+<body class="cp-admin-shell">
+<svg class="cp-glass-defs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <filter id="cp-glass-refraction" x="-8%" y="-8%" width="116%" height="116%">
+    <feGaussianBlur in="SourceGraphic" stdDeviation=".35" result="soft"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="1" seed="7" result="grain"/>
+    <feDisplacementMap in="soft" in2="grain" scale="1.25" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg><div class="cp-app" id="cpApp">
 <aside class="cp-sidebar" id="cpSidebar">
   <a class="cp-brand" href="index.php"><span class="cp-brand-mark">U</span><span class="cp-brand-copy"><strong>UMUT SARIARSLAN</strong><small>Control Panel</small></span></a>
   <div class="cp-sidebar-scroll">
