@@ -23,7 +23,7 @@ jobs:
           node --check admin/glass-theme.js
       - name: Build deployment archive
         run: |
-          zip -r umutsariarslan-admin-v10.zip . -x ".git/*" ".github/*" "admin/error_log" "*.DS_Store"
+          zip -r umutsariarslan-admin-v10.zip . -x ".git/*" ".github/*" "admin/error_log" "*.DS_Store" "config.php" "db.php" ".ftpquota" "uploads/*" "cache/*"
           unzip -t umutsariarslan-admin-v10.zip
       - name: Upload deployment archive
         uses: actions/upload-artifact@v4
