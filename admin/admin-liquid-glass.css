@@ -398,3 +398,198 @@ html[data-cp-theme="light"] .admin-body select,html[data-cp-theme="light"] .admi
 @media(prefers-reduced-motion:reduce){
   #cpApp *,#cpApp *::before,#cpApp *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* V6 — structural correction: one layout rail, one content gutter, no clipping. */
+#cpApp{
+  display:flex!important;align-items:stretch!important;width:100%;min-width:0;
+}
+#cpApp .cp-sidebar{
+  position:sticky!important;inset:auto!important;top:0!important;align-self:flex-start;
+  flex:0 0 var(--lg-sidebar);width:var(--lg-sidebar)!important;
+  min-width:var(--lg-sidebar);max-width:var(--lg-sidebar);
+  height:100vh;height:100dvh;overflow:hidden!important;
+}
+#cpApp .cp-main{
+  display:flex;flex:1 1 auto;flex-direction:column;
+  width:auto!important;min-width:0;max-width:none;margin:0!important;
+  overflow-x:clip;
+}
+#cpApp .cp-content{
+  flex:1 0 auto;width:100%;min-width:0;max-width:1680px;
+  margin:0 auto!important;padding:clamp(22px,2.6vw,42px) clamp(20px,2.8vw,44px) 50px!important;
+}
+#cpApp .cp-card{min-width:0;max-width:100%;overflow:visible!important}
+#cpApp .cp-card-head,#cpApp .cp-card-body{min-width:0}
+#cpApp .cp-card-head{flex-wrap:wrap}
+#cpApp .cp-card-head>div{min-width:0}
+#cpApp .cp-card-body>*{min-width:0;max-width:100%}
+
+/* The content editor uses the main workspace gutter only once. */
+#cpApp .admin-body{width:100%;max-width:100%;min-width:0;margin:0!important;padding:0!important}
+#cpApp .admin-body .admin-main,
+#cpApp .admin-body .section-container{
+  display:block;width:100%;max-width:none;min-width:0;
+  margin:0!important;padding:0!important;
+}
+#cpApp .admin-body .admin-tabs{max-width:100%;min-width:0}
+#cpApp .admin-body .admin-panel{width:100%;max-width:100%;min-width:0}
+#cpApp .admin-body .admin-panel>form{width:100%;max-width:100%;min-width:0}
+#cpApp .admin-body .admin-card{
+  width:100%;max-width:100%;min-width:0;margin:0 0 18px!important;
+  overflow:visible!important;border-radius:21px!important;
+}
+#cpApp .admin-body .admin-card .form-grid,
+#cpApp .admin-body .admin-card .form-grid-2,
+#cpApp .admin-body .admin-card .form-grid-3,
+#cpApp .admin-body .admin-card .form-row,
+#cpApp .admin-body .admin-card .image-field,
+#cpApp .admin-body .admin-card .images-field,
+#cpApp .admin-body .admin-card .docs-field,
+#cpApp .admin-body .admin-card .links-field,
+#cpApp .admin-body .admin-card .lines-field{
+  min-width:0;max-width:100%;
+}
+#cpApp .admin-body .admin-card .form-grid-2,
+#cpApp .admin-body .admin-card .form-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px;
+}
+#cpApp .admin-body .admin-card .form-row{width:100%}
+#cpApp .admin-body .admin-card .fld,
+#cpApp .admin-body .admin-card input:not([type=checkbox]):not([type=radio]):not([type=color]),
+#cpApp .admin-body .admin-card select,
+#cpApp .admin-body .admin-card textarea{
+  display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;
+}
+#cpApp .admin-body .admin-card .item-block,
+#cpApp .admin-body .admin-card .item-block.managed-item,
+#cpApp .admin-body .admin-card .managed-card,
+#cpApp .admin-body .admin-card .certificate-event-item{
+  display:block;min-width:0;max-width:100%;margin:0!important;
+  padding:17px 0!important;border:0!important;
+  border-bottom:1px solid var(--lg-line)!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+#cpApp .admin-body .admin-card .item-block:last-child,
+#cpApp .admin-body .admin-card .managed-card:last-child,
+#cpApp .admin-body .admin-card .certificate-event-item:last-child{border-bottom:0!important}
+#cpApp .admin-body .admin-card .managed-card-header{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:10px;min-width:0;
+}
+#cpApp .admin-body .managed-card-header strong,
+#cpApp .admin-body .admin-card h2,
+#cpApp .admin-body .admin-card h3,
+#cpApp .admin-body .admin-card label{overflow-wrap:anywhere}
+#cpApp .admin-body .yt-admin-grid,
+#cpApp .admin-body .account-stat-grid,
+#cpApp .admin-body .account-tools,
+#cpApp .admin-body .award-admin-category,
+#cpApp .admin-body .yt-admin-item{min-width:0;max-width:100%}
+
+/* Keep the rich-text toolbar controls whole; allow groups to wrap naturally. */
+#cpApp .admin-body .rich-editor-wrap{min-width:0;max-width:100%;overflow:visible!important}
+#cpApp .admin-body .rich-editor-toolbar{
+  display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+  align-content:flex-start;gap:8px 10px!important;width:100%;min-width:0;
+  max-width:100%;height:auto!important;overflow:visible!important;
+}
+#cpApp .admin-body .rich-tool-group{
+  display:flex!important;flex:0 1 auto!important;flex-wrap:wrap!important;
+  align-items:center;gap:5px!important;min-width:0;max-width:100%;
+  height:auto!important;overflow:visible!important;
+}
+#cpApp .admin-body .rich-select-control,
+#cpApp .admin-body .rich-color-control{display:inline-flex;flex:0 1 auto;min-width:0;max-width:100%}
+#cpApp .admin-body .rich-editor-toolbar .rich-select-trigger{
+  display:flex;align-items:center;justify-content:space-between;gap:7px;
+  width:100%;min-width:0;max-width:100%;height:auto!important;min-height:38px;
+  padding:8px 11px!important;white-space:normal!important;line-height:1.35;
+}
+#cpApp .admin-body .rich-editor-toolbar .rich-select-trigger :where(span,strong,small){
+  min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere;
+}
+#cpApp .admin-body .rich-editor-toolbar .rich-select-font{width:clamp(138px,15vw,184px)!important;max-width:100%!important}
+#cpApp .admin-body .rich-editor-toolbar .rich-select-size{width:88px!important;max-width:100%!important}
+#cpApp .admin-body .rich-editor-toolbar .rich-select-format{width:122px!important;max-width:100%!important}
+#cpApp .admin-body .rich-editor-content{min-width:0;max-width:100%;overflow-wrap:anywhere}
+
+/* Inbox, analytics and tables must shrink inside their own grid tracks. */
+#cpApp .cp-message-layout,
+#cpApp .cp-analytics-lists,
+#cpApp .cp-grid-2{min-width:0}
+#cpApp .cp-message-layout>*,
+#cpApp .cp-analytics-lists>*,
+#cpApp .cp-grid-2>*{min-width:0;max-width:100%}
+#cpApp .cp-message-row{min-width:0}
+#cpApp .cp-message-copy{min-width:0;overflow-wrap:anywhere}
+#cpApp .cp-table-wrap{width:100%;min-width:0;max-width:100%;overflow:auto}
+#cpApp .cp-table{min-width:620px}
+#cpApp .cp-page-list,#cpApp .cp-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cpApp .cp-page-item,#cpApp .cp-quick a{min-width:0;max-width:100%}
+
+/* Sidebar labels are allowed to wrap instead of being cut off. */
+#cpApp .cp-nav-link{min-width:0;height:auto;min-height:42px;overflow:visible}
+#cpApp .cp-nav-link>span:not(.cp-nav-count){
+  white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;
+  line-height:1.35;
+}
+#cpApp .cp-nav-label{white-space:normal;overflow-wrap:anywhere}
+#cpApp .cp-brand-copy{min-width:0;max-width:100%}
+#cpApp .cp-brand-copy strong{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+
+@media(max-width:1180px){
+  :root{--lg-sidebar:252px}
+  #cpApp .cp-content{padding-inline:24px!important}
+  #cpApp .cp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #cpApp .cp-grid-2,#cpApp .cp-message-layout,#cpApp .cp-analytics-lists{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:980px){
+  #cpApp .cp-sidebar{
+    position:fixed!important;inset:0 auto 0 0!important;top:0!important;
+    width:min(276px,calc(100vw - 54px))!important;min-width:0;max-width:calc(100vw - 54px);
+    height:100vh;height:100dvh;flex:none;transform:translateX(-105%)!important;
+    transition:transform .22s ease;
+  }
+  #cpApp.sidebar-open .cp-sidebar{transform:translateX(0)!important}
+  #cpApp .cp-main{width:100%!important;min-width:0;flex:1 1 100%;margin:0!important}
+  #cpApp .cp-overlay{display:none;position:fixed;inset:0;z-index:35;background:rgba(3,8,15,.62);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+  #cpApp.sidebar-open .cp-overlay{display:block}
+  #cpApp .cp-mobile-toggle{display:inline-flex}
+  #cpApp .cp-topbar{height:68px;min-height:68px;padding-inline:18px!important}
+  #cpApp .cp-content{padding:24px 22px 42px!important}
+}
+@media(max-width:720px){
+  #cpApp .cp-content{padding:20px 16px 36px!important}
+  #cpApp .cp-page-head{display:block}
+  #cpApp .cp-page-head>.cp-head-action{margin-top:14px}
+  #cpApp .cp-user-copy{display:none}
+  #cpApp .cp-top-actions{margin-left:0}
+  #cpApp .cp-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #cpApp .cp-stat{min-height:88px;padding:13px!important;gap:9px}
+  #cpApp .cp-stat-icon{flex-basis:35px;width:35px;height:35px}
+  #cpApp .cp-stat strong{font-size:19px}
+  #cpApp .cp-page-list,#cpApp .cp-quick{grid-template-columns:minmax(0,1fr)}
+  #cpApp .cp-form-grid{grid-template-columns:minmax(0,1fr)}
+  #cpApp .cp-field.full{grid-column:auto}
+  #cpApp .cp-card-head{align-items:flex-start;flex-wrap:wrap;padding:15px!important}
+  #cpApp .cp-card-body{padding:15px!important}
+  #cpApp .cp-message-layout{grid-template-columns:minmax(0,1fr)}
+  #cpApp .cp-message-row{flex-wrap:wrap}
+  #cpApp .cp-message-row time{margin-left:28px}
+  #cpApp .admin-body .admin-card{padding:16px!important}
+  #cpApp .admin-body .admin-card .form-grid-2,
+  #cpApp .admin-body .admin-card .form-grid{grid-template-columns:minmax(0,1fr)}
+  #cpApp .admin-body .rich-editor-toolbar{gap:7px!important;padding:9px!important}
+  #cpApp .admin-body .rich-tool-group{border-right:0;padding-right:0}
+}
+@media(max-width:420px){
+  #cpApp .cp-content{padding-inline:13px!important}
+  #cpApp .cp-topbar{padding-inline:12px!important}
+  #cpApp .cp-breadcrumb{gap:6px;font-size:10px}
+  #cpApp .cp-breadcrumb strong{font-size:11px}
+  #cpApp .cp-theme-label{display:none}
+  #cpApp .cp-stats{gap:8px}
+  #cpApp .cp-stat{align-items:flex-start;flex-direction:column}
+  #cpApp .cp-quick{grid-template-columns:minmax(0,1fr)}
+}
