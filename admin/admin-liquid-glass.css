@@ -848,23 +848,50 @@ html[data-cp-theme="light"] #cpApp .cp-analytics-chart{
 
 
 /* V8 — dashboard header breathing room and independent summary cards. */
+/* V9 — responsive context header. The left context and right account controls
+   are independent layout regions; the context can shrink without pushing or
+   overlapping the account area. */
 #cpApp .cp-topbar{
-  gap:clamp(12px,2vw,26px);
-  padding-inline:clamp(20px,2.8vw,44px)!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:clamp(16px,2.4vw,32px);
+  padding-inline:clamp(20px,3vw,46px)!important;
 }
-#cpApp .cp-topbar>div:first-child{
-  flex:1 1 auto;
+#cpApp .cp-topbar-context{
+  display:flex!important;
+  align-items:center;
+  gap:12px;
   min-width:0;
+  width:100%;
+  max-width:100%;
+  overflow:hidden;
+}
+#cpApp .cp-topbar-context .cp-mobile-toggle{
+  flex:0 0 auto;
 }
 #cpApp .cp-breadcrumb{
   display:flex;
   align-items:center;
+  gap:9px;
   flex:1 1 auto;
   min-width:0;
-  gap:10px;
+  width:100%;
+  max-width:100%;
+  overflow:hidden;
   white-space:nowrap;
 }
-#cpApp .cp-breadcrumb>span,
+#cpApp .cp-breadcrumb-root{
+  flex:0 0 auto;
+  max-width:min(34vw,260px);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  color:var(--lg-soft);
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.01em;
+}
 #cpApp .cp-breadcrumb>svg{
   display:block;
   flex:0 0 15px;
@@ -872,20 +899,66 @@ html[data-cp-theme="light"] #cpApp .cp-analytics-chart{
   height:15px!important;
   min-width:15px;
   max-width:15px;
-  overflow:visible;
+  color:var(--lg-muted);
 }
 #cpApp .cp-breadcrumb strong{
   display:block;
-  flex:0 1 auto;
+  flex:1 1 auto;
   min-width:0;
+  max-width:100%;
   overflow:hidden;
-  white-space:nowrap;
   text-overflow:ellipsis;
-  overflow-wrap:normal;
+  white-space:nowrap;
+  color:var(--lg-text);
+  font-size:13px;
+  font-weight:700;
+  letter-spacing:-.01em;
 }
 #cpApp .cp-user{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
   flex:0 0 auto;
+  min-width:max-content;
+}
+#cpApp .cp-user-copy{
   min-width:0;
+  max-width:clamp(120px,15vw,190px);
+}
+#cpApp .cp-top-actions{
+  flex:0 0 auto;
+  margin-left:8px;
+}
+#cpApp .cp-top-actions .cp-site-link{
+  white-space:nowrap;
+}
+@media(max-width:980px){
+  #cpApp .cp-topbar{
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:14px;
+    padding-inline:clamp(16px,2.5vw,28px)!important;
+  }
+  #cpApp .cp-breadcrumb-root{max-width:26vw}
+  #cpApp .cp-user-copy{max-width:130px}
+}
+@media(max-width:760px){
+  #cpApp .cp-topbar{
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:10px;
+    height:70px;
+    min-height:70px;
+  }
+  #cpApp .cp-user-copy{display:none}
+  #cpApp .cp-top-actions{margin-left:0}
+  #cpApp .cp-breadcrumb{gap:7px}
+  #cpApp .cp-breadcrumb-root{max-width:32vw}
+  #cpApp .cp-breadcrumb strong{font-size:12px}
+}
+@media(max-width:560px){
+  #cpApp .cp-topbar{padding-inline:14px!important}
+  #cpApp .cp-breadcrumb-root{display:none}
+  #cpApp .cp-breadcrumb{gap:6px}
+  #cpApp .cp-breadcrumb strong{font-size:12px}
 }
 
 /* The four dashboard metrics are separate cards, not one nested glass panel. */
