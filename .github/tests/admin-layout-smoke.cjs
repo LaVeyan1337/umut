@@ -10,6 +10,8 @@ const { chromium } = require('playwright');
     await page.setViewportSize({ width, height: 900 });
     await page.goto('file://' + process.cwd() + '/.github/tests/admin-layout-fixture.html');
     await page.waitForTimeout(60);
+    if (width === 1440) await page.screenshot({ path: '.github/tests/admin-desktop.png', fullPage: true });
+    if (width === 390) await page.screenshot({ path: '.github/tests/admin-mobile.png', fullPage: true });
 
     const state = await page.evaluate(() => {
       const get = selector => document.querySelector(selector);
