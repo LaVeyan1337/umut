@@ -61,6 +61,7 @@ const { chromium } = require('playwright');
 
     if (width <= 980) {
       await page.locator('#cpMenuToggle').click();
+      await page.waitForTimeout(260);
       const left = await page.locator('.cp-sidebar').evaluate(element => element.getBoundingClientRect().left);
       if (Math.abs(left) > 2) throw new Error('Mobile drawer failed at ' + width + 'px; left=' + left);
     }
