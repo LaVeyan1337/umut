@@ -1,10 +1,112 @@
-name: Deployment package check
+name: Build deployment package
+
 on:
   push:
     branches:
       - feature/contact-inbox
+
+permissions:
+  contents: read
+
 jobs:
-  check:
+  package:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "GitHub Actions runner is available"
+      - name: Checkout deployment branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/contact-inbox
+
+      - name: Set up PHP 8.1
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: mbstring, pdo, pdo_mysql
+          coverage: none
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate and stage changed files
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            admin/analytics.php
+            admin/content.php
+            admin/glass-theme.css
+            admin/glass-theme.js
+            admin/index.php
+            admin/layout.php
+            admin/messages.php
+            admin/migrations/003_contact_messages.sql
+            admin/rich-editor-controls.css
+            iletisim.php
+          )
+          for file in "${files[@]}"; do test -f "$file"; done
+          for file in admin/analytics.php admin/content.php admin/index.php admin/layout.php admin/messages.php iletisim.php; do
+            php -l "$file"
+          done
+          node --check admin/glass-theme.js
+          mkdir -p dist/UPLOAD dist/INSTALL
+          for file in "${files[@]}"; do
+            mkdir -p "dist/UPLOAD/$(dirname "$file")"
+            cp "$file" "dist/UPLOAD/$file"
+          done
+          cp admin/migrations/003_contact_messages.sql dist/INSTALL/003_contact_messages.sql
+          cat > dist/INSTALL/README_TR.txt <<'EOF'
+UMUTSARIARSLAN.COM - YONETIM PANELI GUNCELLEME PAKETI
+
+PAKET ICERIGI
+- UPLOAD/: Sunucuya aktarilacak degistirilmis dosyalar. Dizin yapisi public_html ile aynidir.
+- INSTALL/003_contact_messages.sql: Iletisim formu mesaj kutusu icin tek seferlik veritabani migration dosyasi.
+
+YUKLEME ONCESI
+1. cPanel Dosya Yoneticisi veya FileZilla ile mevcut public_html klasorunun yedegini alin.
+2. Veritabani yedegini cPanel/phpMyAdmin uzerinden ayri olarak alin.
+3. config.php, db.php, uploads/, cache/, mevcut .htaccess ve diger degistirilmemis dosyalara dokunmayin.
+
+DOSYA AKTARIMI
+1. RAR arsivini bilgisayarinizda cikartin.
+2. FileZilla'da sunucudaki public_html klasorune girin.
+3. Arsivdeki UPLOAD klasorunun ICERIGINI public_html kokune aktarip ayni isimli dosyalari degistirin.
+4. UPLOAD klasorunun kendisini public_html altina koymayin; icindeki admin klasoru ve iletisim.php dogrudan public_html icine gelmelidir.
+
+VERITABANI - ZORUNLU TEK SEFERLIK ADIM
+1. cPanel > phpMyAdmin ile sitenin kullandigi mevcut veritabanini acin.
+2. INSTALL/003_contact_messages.sql dosyasini bilgisayarinizdan Ice Aktar (Import) bolumunden secip calistirin.
+3. contact_messages tablosunun olustugunu dogrulayin. Var olan tablolari silmez veya degistirmez.
+
+SON KONTROL
+- /iletisim.php sayfasindan test mesaji gonderin.
+- /admin/messages.php adresinden mesajin geldigini, acildiginda okundu oldugunu ve okunmamis sayacinin azaldigini kontrol edin.
+- Form testi icin kontrol ettiginiz test bilgilerini kullanin.
+
+NOT
+Bu paket yalnizca gelistirme kapsaminda degisen dosyalari icerir; tam site yedegi degildir.
+PHP lint ve JavaScript syntax kontrolleri paket olusturma sirasinda calistirilir. Canli sunucuda veritabani ve tarayici entegrasyon testi yukleme sonrasi yapilmalidir.
+EOF
+          printf '%s\n' "Staged ${#files[@]} changed files."
+
+      - name: Build and test RAR archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://www.rarlab.com/rar/rarlinux-x64-723.tar.gz -o /tmp/rarlinux.tar.gz
+          mkdir -p /tmp/rar-bin
+          tar -xzf /tmp/rarlinux.tar.gz -C /tmp/rar-bin
+          RAR_BIN="$(find /tmp/rar-bin -type f -name rar -perm -u+x | head -n 1)"
+          test -n "$RAR_BIN"
+          "$RAR_BIN" a -r -ep1 -m5 "$GITHUB_WORKSPACE/dist/umutsariarslan-admin-update.rar" "$GITHUB_WORKSPACE/dist/UPLOAD" "$GITHUB_WORKSPACE/dist/INSTALL"
+          "$RAR_BIN" t "$GITHUB_WORKSPACE/dist/umutsariarslan-admin-update.rar"
+          ls -lh "$GITHUB_WORKSPACE/dist/umutsariarslan-admin-update.rar"
+
+      - name: Upload verified package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: umutsariarslan-admin-deploy-rar
+          path: dist/umutsariarslan-admin-update.rar
+          if-no-files-found: error
+          retention-days: 7
