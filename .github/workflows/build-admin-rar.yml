@@ -1,0 +1,77 @@
+name: Build admin RAR package
+on:
+  push:
+    branches: [feature/contact-inbox]
+    paths:
+      - 'admin/**'
+      - 'iletisim.php'
+      - '.github/workflows/build-admin-rar.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install RAR CLI
+        shell: bash
+        run: |
+          curl -fsSL https://www.rarlab.com/rar/rarlinux-x64-701.tar.gz -o /tmp/rar.tar.gz
+          mkdir -p /tmp/rar-bin
+          tar -xzf /tmp/rar.tar.gz -C /tmp/rar-bin
+          sudo install /tmp/rar-bin/rar/rar /usr/local/bin/rar
+          rar
+      - name: Assemble deployment package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p package/UPLOAD/admin/migrations package/INSTALL
+          for f in admin/analytics.php admin/content.php admin/glass-theme.css admin/glass-theme.js admin/index.php admin/layout.php admin/messages.php admin/rich-editor-controls.css admin/admin-layout-refinement.css iletisim.php; do
+            test -f "$f"
+            mkdir -p "package/UPLOAD/$(dirname "$f")"
+            cp "$f" "package/UPLOAD/$f"
+          done
+          cp admin/migrations/003_contact_messages.sql package/INSTALL/003_contact_messages.sql
+          cat > package/INSTALL/FILES.txt <<'EOF'
+          UPLOAD:
+          admin/analytics.php
+          admin/content.php
+          admin/glass-theme.css
+          admin/glass-theme.js
+          admin/index.php
+          admin/layout.php
+          admin/messages.php
+          admin/rich-editor-controls.css
+          admin/admin-layout-refinement.css
+          iletisim.php
+
+          INSTALL:
+          003_contact_messages.sql
+          README_TR.txt
+          EOF
+          cat > package/INSTALL/README_TR.txt <<'EOF'
+          UMUT SARIARSLAN — YÖNETİM PANELİ DÜZENLEME PAKETİ
+
+          1. public_html ve mevcut veritabanının yedeğini alın.
+          2. RAR içindeki UPLOAD klasörünün İÇERİĞİNİ FileZilla ile public_html köküne aktarın; aynı dosyalar sorulduğunda üzerine yazın.
+          3. INSTALL klasörünü sunucuya yüklemeyin.
+          4. INSTALL/003_contact_messages.sql dosyasını phpMyAdmin üzerinden mevcut veritabanına yalnızca bir kez içe aktarın (önceki kurulumda zaten içe aktardıysanız tekrar çalıştırmanız gerekmez).
+          5. Yönetim panelinde farklı bölümlerde sayfa yenileyerek yerleşimi kontrol edin. Yazı tipi/boyutu kontrolleri ve gelen kutusu özellikle kontrol edilmelidir.
+
+          Bu paket yalnızca yönetim paneli görsel/yerleşim iyileştirmelerini ve önceki iletişim formu/gelen kutusu değişikliklerini içerir. Veritabanı migration'ı önceki pakettekiyle aynıdır.
+          EOF
+          cd package
+          rar a -r -ep1 -m5 ../umutsariarslan-admin-layout-update.rar UPLOAD INSTALL
+          cd ..
+          rar t umutsariarslan-admin-layout-update.rar
+          sha256sum umutsariarslan-admin-layout-update.rar > umutsariarslan-admin-layout-update.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: umutsariarslan-admin-layout-update
+          path: |
+            umutsariarslan-admin-layout-update.rar
+            umutsariarslan-admin-layout-update.sha256
+          if-no-files-found: error
+          retention-days: 7
