@@ -666,6 +666,58 @@ html[data-cp-theme="light"] .admin-body select,html[data-cp-theme="light"] .admi
   --lg-muted:#c1b2a3;
   --lg-accent:#e0a66c;
   --lg-accent-soft:rgba(224,166,108,.15);
+  --cg-bg:#17130f;
+  --cg-bg-2:#241c16;
+  --cg-text:#f5eee6;
+  --cg-muted:#c9b9a8;
+  --cg-subtle:#a99582;
+  --cg-gold:#e0a66c;
+  --cg-gold-strong:#f4c58f;
+  --cg-gold-soft:rgba(224,166,108,.16);
+  --cg-blue:#b6c9d9;
+  --cg-green:#8bc9a9;
+  --cg-red:#e99b8d;
+  --cg-line:rgba(231,198,164,.15);
+  --cg-line-strong:rgba(231,198,164,.24);
+  --cg-glass:rgba(43,34,27,.62);
+  --cg-glass-strong:rgba(50,39,30,.76);
+  --cg-glass-soft:rgba(255,241,222,.055);
+  --cg-glass-inset:rgba(255,241,222,.10);
+  --cg-sidebar:rgba(28,22,18,.78);
+  --cg-topbar:rgba(32,25,20,.68);
+  --cg-field:rgba(22,17,13,.64);
+  --cg-field-solid:#2b211a;
+  --cg-table-head:rgba(255,241,222,.06);
+  --cg-shadow:0 24px 70px rgba(0,0,0,.32);
+  --cg-shadow-soft:0 12px 34px rgba(0,0,0,.2);
+  --cg-edge-glow:inset 0 1px 0 rgba(255,241,222,.16),inset 0 -1px 0 rgba(0,0,0,.12);
+}
+html[data-cp-theme="light"]{
+  --cg-bg:#f1e9df;
+  --cg-bg-2:#e7dbce;
+  --cg-text:#34271e;
+  --cg-muted:#6e5b4b;
+  --cg-subtle:#887463;
+  --cg-gold:#986638;
+  --cg-gold-strong:#815127;
+  --cg-gold-soft:rgba(152,102,56,.13);
+  --cg-blue:#54718b;
+  --cg-green:#347a59;
+  --cg-red:#a84d43;
+  --cg-line:rgba(89,62,42,.14);
+  --cg-line-strong:rgba(89,62,42,.22);
+  --cg-glass:rgba(255,250,244,.58);
+  --cg-glass-strong:rgba(255,250,244,.78);
+  --cg-glass-soft:rgba(255,255,255,.42);
+  --cg-glass-inset:rgba(255,255,255,.78);
+  --cg-sidebar:rgba(244,235,225,.76);
+  --cg-topbar:rgba(249,242,235,.76);
+  --cg-field:rgba(255,252,248,.78);
+  --cg-field-solid:#fffaf4;
+  --cg-table-head:rgba(105,76,54,.07);
+  --cg-shadow:0 22px 62px rgba(83,58,38,.13);
+  --cg-shadow-soft:0 10px 30px rgba(83,58,38,.1);
+  --cg-edge-glow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(89,62,42,.04);
 }
 #cpApp{color:var(--lg-text);min-width:0}
 #cpApp .cp-content{min-width:0}
