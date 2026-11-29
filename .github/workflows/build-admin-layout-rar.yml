@@ -1,0 +1,77 @@
+name: Build admin redesign RAR
+
+on:
+  push:
+    branches: [feature/contact-inbox]
+    paths:
+      - "admin/admin-layout-refinement.css"
+      - "admin/layout.php"
+      - "admin/content.php"
+      - ".github/workflows/build-admin-layout-rar.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PHP and CSS
+        run: |
+          php -l admin/layout.php
+          php -l admin/content.php
+          python3 - <<'PY'
+          from pathlib import Path
+          css = Path("admin/admin-layout-refinement.css").read_text(encoding="utf-8")
+          assert css.count("{") == css.count("}"), "CSS brace mismatch"
+          assert "ADMIN WORKSPACE REDESIGN 4.0" in css
+          assert "Nested cards are flattened" in css
+          assert "cp-message-layout" in css and "rich-select-font" in css
+          print("CSS structural checks passed")
+          PY
+      - name: Prepare upload package
+        run: |
+          mkdir -p package/UPLOAD/admin package/INSTALL
+          cp admin/admin-layout-refinement.css package/UPLOAD/admin/
+          cp admin/layout.php package/UPLOAD/admin/
+          cp admin/content.php package/UPLOAD/admin/
+          cat > package/INSTALL/README_TR.txt <<'EOF'
+          UMUT SARIARSLAN - YÖNETİM PANELİ YENİDEN TASARIMI
+          
+          Bu paket yalnızca yönetim panelinin ortak görünüm/yerleşim katmanını günceller.
+          Veritabanı migration'ı yoktur. PHP işlevleri, formlar ve içerik verileri korunur.
+          
+          KURULUM
+          1. Sunucudaki public_html/admin/ klasörünün yedeğini alın.
+          2. RAR içindeki UPLOAD/admin/ klasörünün içeriğini FileZilla ile public_html/admin/ içine yükleyin.
+          3. Aynı adlı dosyaların üzerine yazılmasına izin verin.
+          4. Tarayıcıda Ctrl+F5 ile önbelleği yenileyin.
+          
+          Değişen dosyalar:
+          - admin/admin-layout-refinement.css
+          - admin/layout.php
+          - admin/content.php
+          
+          INSTALL klasörü sunucuya yüklenmez.
+          EOF
+      - name: Install RAR command line
+        run: |
+          curl -fsSL https://www.rarlab.com/rar/rarlinux-x64-712.tar.gz -o /tmp/rar.tar.gz
+          mkdir -p /tmp/rar-bin
+          tar -xzf /tmp/rar.tar.gz -C /tmp/rar-bin
+          sudo install /tmp/rar-bin/rar/rar /usr/local/bin/rar
+      - name: Create and test RAR5
+        working-directory: package
+        run: |
+          rar a -r -ep1 -m5 ../umutsariarslan-admin-redesign.rar UPLOAD INSTALL
+          rar t ../umutsariarslan-admin-redesign.rar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: umutsariarslan-admin-redesign-rar
+          path: umutsariarslan-admin-redesign.rar
+          if-no-files-found: error
+          retention-days: 7
