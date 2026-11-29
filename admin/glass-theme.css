@@ -1173,3 +1173,30 @@ html[data-cp-theme="light"] #cpApp .cp-message-body{background:rgba(255,255,255,
   #cpApp .cp-message-filters{width:100%}
   #cpApp .cp-message-filters .cp-btn{flex:1 1 auto}
 }
+
+/* Dashboard analytics: daily unique visitors + page views */
+#cpApp .cp-visitor-overview-body{grid-template-columns:minmax(250px,.82fr) minmax(0,1.18fr);gap:18px}
+#cpApp .cp-visitor-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#cpApp .cp-visitor-metric{min-width:0;padding:8px 7px}
+#cpApp .cp-visitor-metric strong{font-size:clamp(15px,1.35vw,19px)}
+#cpApp .cp-visitor-bar-pair{width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;min-width:0}
+#cpApp .cp-visitor-bar{flex:1 1 0;min-width:2px;max-width:14px}
+#cpApp .cp-visitor-bar.views{background:linear-gradient(180deg,#f7ca85,#c8873e)}
+#cpApp .cp-visitor-bar.visitors{background:linear-gradient(180deg,#8fc9f4,#4385c2);box-shadow:0 0 10px rgba(92,164,220,.14)}
+#cpApp .cp-visitor-legend{display:inline-flex;align-items:center;gap:5px;font-size:9px;color:var(--cg-muted)}
+#cpApp .cp-visitor-legend i{display:inline-block;width:7px;height:7px;border-radius:2px;background:#d99d55}
+#cpApp .cp-visitor-legend i.visitors{margin-left:6px;background:#6da9d8}
+#cpApp .cp-visitor-highlights{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:13px;padding-top:12px;border-top:1px solid var(--cg-line)}
+#cpApp .cp-visitor-highlights>div{min-width:0;padding:9px 11px;border:1px solid var(--cg-line);border-radius:13px;background:rgba(255,255,255,.035)}
+#cpApp .cp-visitor-highlights small{display:block;margin-bottom:5px;color:var(--cg-muted);font-size:9px}
+#cpApp .cp-visitor-highlights strong{display:block;overflow-wrap:anywhere;color:var(--cg-text);font-size:11px;line-height:1.4}
+@media(max-width:980px){
+ #cpApp .cp-visitor-overview-body{grid-template-columns:1fr}
+ #cpApp .cp-visitor-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ #cpApp .cp-visitor-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #cpApp .cp-visitor-highlights{grid-template-columns:1fr 1fr}
+ #cpApp .cp-visitor-legend{font-size:8px;gap:3px}
+ #cpApp .cp-visitor-bar-pair{gap:1px}
+}
