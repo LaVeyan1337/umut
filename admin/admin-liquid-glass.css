@@ -617,7 +617,7 @@ html[data-cp-theme="light"] .admin-body select,html[data-cp-theme="light"] .admi
   width:clamp(138px,15vw,184px)!important;min-width:138px;max-width:100%;
 }
 #cpApp .admin-body .rich-editor-toolbar .rich-select-control.rich-select-size-control{
-  flex:0 0 88px!important;width:88px!important;min-width:88px;max-width:100%;
+  flex:0 0 94px!important;width:94px!important;min-width:94px;max-width:100%;
 }
 #cpApp .admin-body .rich-editor-toolbar .rich-select-control.rich-select-format-control{
   flex:0 1 122px!important;width:122px!important;min-width:112px;max-width:100%;
@@ -646,7 +646,7 @@ html[data-cp-theme="light"] .admin-body select,html[data-cp-theme="light"] .admi
     flex-basis:124px!important;width:124px!important;min-width:116px;
   }
   #cpApp .admin-body .rich-editor-toolbar .rich-select-control.rich-select-size-control{
-    flex-basis:76px!important;width:76px!important;min-width:76px;
+    flex-basis:94px!important;width:94px!important;min-width:94px;
   }
   #cpApp .admin-body .rich-editor-toolbar .rich-select-control.rich-select-format-control{
     flex-basis:112px!important;width:112px!important;min-width:104px;
