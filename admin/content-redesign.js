@@ -35,28 +35,29 @@
   }
 
   function buildWorkspaceTools() {
-    const activePanel = root.querySelector('.admin-panel.active');
-    if (!activePanel || activePanel.querySelector('.content-workspace-tools')) return;
+    root.querySelectorAll('.admin-panel').forEach(function (panel) {
+      if (panel.querySelector('.content-workspace-tools')) return;
 
-    const tools = document.createElement('div');
-    tools.className = 'content-workspace-tools';
-    const copy = document.createElement('div');
-    copy.className = 'tools-copy';
-    copy.innerHTML = '<strong>İçerik çalışma alanı</strong><small>Uzun kayıtları daraltın; görsel ve belge alanlarını ayrı yönetin.</small>';
+      const tools = document.createElement('div');
+      tools.className = 'content-workspace-tools';
+      const copy = document.createElement('div');
+      copy.className = 'tools-copy';
+      copy.innerHTML = '<strong>İçerik çalışma alanı</strong><small>Uzun kayıtları daraltın; görsel ve belge alanlarını ayrı yönetin.</small>';
 
-    const actions = document.createElement('div');
-    actions.className = 'workspace-actions';
-    const collapse = document.createElement('button');
-    collapse.type = 'button';
-    collapse.dataset.collapseAll = '';
-    collapse.textContent = 'Tüm kayıtları daralt';
-    const expand = document.createElement('button');
-    expand.type = 'button';
-    expand.dataset.expandAll = '';
-    expand.textContent = 'Tüm kayıtları genişlet';
-    actions.append(collapse, expand);
-    tools.append(copy, actions);
-    activePanel.insertBefore(tools, activePanel.firstElementChild);
+      const actions = document.createElement('div');
+      actions.className = 'workspace-actions';
+      const collapse = document.createElement('button');
+      collapse.type = 'button';
+      collapse.dataset.collapseAll = '';
+      collapse.textContent = 'Tüm kayıtları daralt';
+      const expand = document.createElement('button');
+      expand.type = 'button';
+      expand.dataset.expandAll = '';
+      expand.textContent = 'Tüm kayıtları genişlet';
+      actions.append(collapse, expand);
+      tools.append(copy, actions);
+      panel.insertBefore(tools, panel.firstElementChild);
+    });
   }
 
   function enhanceSingleImage(row) {
