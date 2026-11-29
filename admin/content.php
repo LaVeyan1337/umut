@@ -701,8 +701,8 @@ cp_layout_start($tabTitles[$activeTab] ?? 'İçerik Yönetimi', $tabNav[$activeT
     .admin-body .certificate-event-item .managed-card-header{margin-bottom:14px}
 
 </style>
-<style>@import url("glass-theme.css?v=3.2.0");</style>
-<link rel="stylesheet" href="rich-editor-controls.css?v=3.2.0">
+<style>@import url("glass-theme.css?v=3.4.0");</style>
+<link rel="stylesheet" href="rich-editor-controls.css?v=3.4.0">
 <div class="admin-body">
 <div class="admin-main">
   <div class="section-container">
