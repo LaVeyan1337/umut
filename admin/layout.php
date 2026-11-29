@@ -1,5 +1,6 @@
 <?php
 // Deployment package validation checkpoint.
+// Runner step isolation.
 require_once __DIR__ . '/auth.php';
 require_admin();
 require_once __DIR__ . '/../includes/cms.php';
