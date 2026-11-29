@@ -39,7 +39,7 @@ foreach ($visitorDaily as $dayRow) {
 }
 $contentTotal = $projects + $theater + $academic + $awards + $youtube;
 
-cp_layout_start('Kontrol Paneli','dashboard','Sitenin içeriklerini, sayfalarını ve sistem ayarlarını tek merkezden yönetin.');
+cp_layout_start('Kontrol Paneli','dashboard','Site içeriklerini, sayfalarını ve yönetim işlemlerini buradan takip edin.');
 ?>
 <div class="cp-stats">
   <div class="cp-card cp-stat"><div class="cp-stat-icon"><?php echo cp_icon('layers'); ?></div><div><small>İçerik kaydı</small><strong><?php echo number_format($contentTotal,0,',','.'); ?></strong></div></div>
