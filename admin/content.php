@@ -301,7 +301,8 @@ function image_upload_field(string $label, string $name, string $value): string 
     $h .= '<div class="asset-field-head"><label class="fld-label">' . e($label) . '</label><span class="asset-kind">Görsel</span></div>';
     $h .= '<div class="asset-field-body">';
     $h .= '<div class="asset-preview">';
-    $h .= $value !== '' ? '<img data-upload-preview data-admin-image-viewer src="' . $v . '" alt="önizleme">' : '<span class="asset-preview-empty">Önizleme</span>';
+    $h .= '<img data-upload-preview data-admin-image-viewer src="' . $v . '" alt="önizleme"' . ($value !== '' ? '' : ' hidden') . '>';
+    if ($value === '') $h .= '<span class="asset-preview-empty">Önizleme</span>';
     $h .= '</div><div class="asset-input-stack">';
     $h .= '<input class="fld" name="' . e($name) . '" value="' . $v . '" placeholder="Görsel adresi veya yükleyin" data-upload-target>';
     $h .= '<label class="upload-btn asset-upload">Bilgisayardan yükle<input type="file" accept="image/*" hidden data-upload-input></label>';
@@ -700,8 +701,9 @@ cp_layout_start($tabTitles[$activeTab] ?? 'İçerik Yönetimi', $tabNav[$activeT
 
 </style>
 <!-- glass-theme.css is loaded once by the shared admin layout. -->
-<link rel="stylesheet" href="rich-editor-controls.css?v=3.4.0">\n<link rel="stylesheet" href="content-redesign.css?v=10.0.0">
-<link rel="stylesheet" href="admin-liquid-glass.css?v=7.0.0">
+<link rel="stylesheet" href="rich-editor-controls.css?v=3.4.0">
+<link rel="stylesheet" href="admin-liquid-glass.css?v=10.0.0">
+<link rel="stylesheet" href="content-redesign.css?v=10.0.1">
 <div class="admin-body">
 <div class="admin-main">
   <div class="section-container">
@@ -1589,4 +1591,5 @@ cp_layout_start($tabTitles[$activeTab] ?? 'İçerik Yönetimi', $tabNav[$activeT
   document.addEventListener('submit',function(){document.querySelectorAll('.rich-editor-content').forEach(sync);},true);
 })();
 </script>
-<script src="content-redesign.js?v=10.0.0"></script>\n<?php cp_layout_end(); ?>
+<script src="content-redesign.js?v=10.0.1"></script>
+<?php cp_layout_end(); ?>
