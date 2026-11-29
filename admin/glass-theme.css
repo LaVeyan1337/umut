@@ -1033,3 +1033,6 @@ body.cp-image-viewer-open { overflow:hidden; }
 @media(max-width:980px){#cpApp .cp-visitor-overview-body{grid-template-columns:1fr;gap:12px}#cpApp .cp-visitor-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}#cpApp .cp-visitor-metric{padding:7px 8px}#cpApp .cp-visitor-metric strong{font-size:16px}}
 @media(max-width:680px){#cpApp .cp-visitor-overview{padding:15px}#cpApp .cp-visitor-overview-head{align-items:flex-start;gap:10px}#cpApp .cp-visitor-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#cpApp .cp-visitor-bars{height:82px}#cpApp .cp-analytics-chart{height:190px}#cpApp .cp-analytics-columns{gap:2px}#cpApp .cp-analytics-column{width:45%;max-width:8px}.admin-body .rich-editor-toolbar,.admin-body .editor-toolbar,.admin-body .format-toolbar,.admin-body .font-controls,.admin-body .font-toolbar,.admin-body .editor-controls{gap:5px!important;padding:7px!important}}
 @media(prefers-reduced-motion:reduce){#cpApp *,.admin-body *{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+.cp-glass-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+#cpApp .cp-card::after,#cpApp .cp-stat::after,#cpApp .cp-page-item::after,#cpApp .cp-note::after{filter:url(#cp-glass-refraction)}
