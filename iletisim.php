@@ -90,7 +90,7 @@ require __DIR__ . '/includes/header.php';
       <label class="contact-field"><span>Telefon <small>(İsteğe bağlı)</small></span><input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
       <label class="contact-field full"><span>Mesajınız <b>*</b></span><textarea name="message" rows="6" maxlength="10000" required></textarea></label>
      </div>
-     <div class="contact-submit"><small>* işaretli alanların doldurulması zorunludur.</small><button type="submit" class="btn-primary">Mesajı Gönder</button></div>
+     <div class="contact-submit"><small>* işaretli alanların doldurulması zorunludur.</small><button type="submit" class="btn btn-primary">Mesajı Gönder</button></div>
     </form>
    </div>
   </div>
