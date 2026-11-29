@@ -1,12 +1,8 @@
 name: Deployment package check
-
 on:
   push:
     branches:
       - feature/contact-inbox
-    paths:
-      - .github/workflows/build-deployment-package.yml
-
 jobs:
   check:
     runs-on: ubuntu-latest
