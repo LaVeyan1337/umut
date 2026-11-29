@@ -47,6 +47,55 @@ cp_layout_start('Kontrol Paneli','dashboard','Site içeriklerini, sayfalarını 
   <div class="cp-card cp-stat"><div class="cp-stat-icon"><?php echo cp_icon('image'); ?></div><div><small>Medya dosyası</small><strong><?php echo number_format($mediaFiles,0,',','.'); ?></strong></div></div>
   <div class="cp-card cp-stat"><div class="cp-stat-icon"><?php echo cp_icon('users'); ?></div><div><small>Yönetici hesabı</small><strong><?php echo number_format($adminUsers,0,',','.'); ?></strong></div></div>
 </div>
+
+<?php
+$activityRows = [];
+if (cms_table_exists('cms_activity_logs')) {
+    try {
+        $activityRows = db()->query('SELECT action,entity,detail,user_email,created_at FROM cms_activity_logs ORDER BY created_at DESC,id DESC LIMIT 6')->fetchAll();
+    } catch (Throwable $e) { $activityRows = []; }
+}
+$dbHealth = false;
+try { db()->query('SELECT 1')->fetchColumn(); $dbHealth = true; } catch (Throwable $e) {}
+$uploadsPath = dirname(__DIR__) . '/uploads';
+$uploadsWritable = is_dir($uploadsPath) && is_writable($uploadsPath);
+$httpsOn = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+$diskFree = @disk_free_space(__DIR__);
+$diskTotal = @disk_total_space(__DIR__);
+?>
+<section class="cp-dashboard-insights">
+  <div class="cp-card cp-dashboard-activity">
+    <div class="cp-card-head"><div><h2>Son işlemler</h2><small class="cp-help">Yönetim merkezindeki son kayıt ve değişiklikler</small></div><a class="cp-btn" href="activity.php">Tüm geçmişi gör <?php echo cp_icon('chevron'); ?></a></div>
+    <div class="cp-card-body">
+      <?php if (!$activityRows): ?>
+        <div class="cp-empty">Henüz işlem günlüğü bulunmuyor.</div>
+      <?php else: ?>
+        <div class="cp-activity-list">
+        <?php foreach ($activityRows as $a): ?>
+          <div class="cp-activity-row">
+            <span class="cp-activity-icon"><?php echo cp_icon('activity'); ?></span>
+            <div class="cp-activity-copy"><strong><?php echo e($a['detail'] ?: ($a['entity'].' '.$a['action'])); ?></strong><small><?php echo e($a['user_email']); ?> · <?php echo e(date('d.m.Y H:i', strtotime($a['created_at']))); ?></small></div>
+            <span class="cp-badge"><?php echo e($a['action']); ?></span>
+          </div>
+        <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+  </div>
+  <div class="cp-card cp-dashboard-health">
+    <div class="cp-card-head"><div><h2>Site sağlığı</h2><small class="cp-help">Sunucudan okunabilen gerçek durumlar</small></div><span class="cp-badge ok">Canlı</span></div>
+    <div class="cp-card-body">
+      <div class="cp-health-grid">
+        <div><span>PHP</span><strong><?php echo e(PHP_VERSION); ?></strong></div>
+        <div><span>Veritabanı</span><strong class="<?php echo $dbHealth?'health-ok':'health-bad'; ?>"><?php echo $dbHealth?'Bağlı':'Hata'; ?></strong></div>
+        <div><span>Uploads</span><strong class="<?php echo $uploadsWritable?'health-ok':'health-bad'; ?>"><?php echo $uploadsWritable?'Yazılabilir':'Kontrol et'; ?></strong></div>
+        <div><span>HTTPS</span><strong class="<?php echo $httpsOn?'health-ok':'health-bad'; ?>"><?php echo $httpsOn?'Aktif':'Aktif değil'; ?></strong></div>
+        <div><span>Disk</span><strong><?php echo ($diskFree!==false&&$diskTotal!==false)?e(cms_format_bytes((int)$diskFree)).' boş':'Okunamadı'; ?></strong></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <?php if (!empty($visitorStats['ready'])): ?>
 <section class="cp-visitor-overview" aria-label="Son 30 günlük ziyaretçi özeti">
   <div class="cp-visitor-overview-head">
@@ -124,4 +173,23 @@ cp_layout_start('Kontrol Paneli','dashboard','Site içeriklerini, sayfalarını 
     <a class="cp-page-item" href="backup.php"><span class="cp-page-item-copy"><strong>Yedekleme</strong><small>Veritabanı ve yüklenen dosyaların yedeği</small></span><span class="cp-arrow"><?php echo cp_icon('chevron'); ?></span></a>
   </div></div>
 </section>
+<style>
+.cp-dashboard-insights{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,.75fr);gap:18px;margin:18px 0}
+.cp-activity-list{display:grid;gap:5px}
+.cp-activity-row{display:flex;align-items:center;gap:11px;min-width:0;padding:10px 0;border-bottom:1px solid var(--lg-line)}
+.cp-activity-row:last-child{border-bottom:0}
+.cp-activity-icon{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:10px;background:var(--lg-accent-soft);color:var(--lg-accent)}
+.cp-activity-icon svg{width:15px;height:15px}
+.cp-activity-copy{min-width:0;flex:1}
+.cp-activity-copy strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--lg-text)}
+.cp-activity-copy small{display:block;margin-top:3px;color:var(--lg-muted);font-size:9px}
+.cp-health-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cp-health-grid>div{padding:11px 12px;border:1px solid var(--lg-line);border-radius:13px;background:var(--lg-surface-soft)}
+.cp-health-grid span{display:block;color:var(--lg-muted);font-size:9px}
+.cp-health-grid strong{display:block;margin-top:4px;color:var(--lg-text);font-size:11px}
+.cp-health-grid .health-ok{color:var(--cg-green)}
+.cp-health-grid .health-bad{color:var(--cg-red)}
+@media(max-width:980px){.cp-dashboard-insights{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.cp-health-grid{grid-template-columns:1fr}.cp-activity-row{align-items:flex-start}.cp-activity-row .cp-badge{display:none}}
+</style>
 <?php cp_layout_end(); ?>
