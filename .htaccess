@@ -1,0 +1,12 @@
+
+Options -Indexes
+
+# HTTP -> HTTPS kalıcı yönlendirme
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# Hassas dosyalara erişimi engelle
+<FilesMatch "^(config\.php|db\.php|schema\.sql|composer\.(json|lock)|package(-lock)?\.json|\.env|.*\.(md|log|bak|ini|dist))$">
+    Require all denied
+</FilesMatch>

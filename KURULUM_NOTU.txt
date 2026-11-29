@@ -1,0 +1,44 @@
+UMUT SARIARSLAN — TÜM SEKME BAŞLIKLARINI MENÜYE BAĞLAMA
+
+AMAÇ
+Menü & Navigasyon bölümünde üst menü bağlantısının adı değiştirildiğinde, ilgili genel sayfanın H1 başlığı ve tarayıcı başlığı da aynı etiketi kullanır. Ana sayfadaki Keşfedin kartları da menü adlarını kullanır.
+
+DESTEKLENEN SAYFALAR
+index.php (Keşfedin kartları ve Teşekkür/Ödül ana sayfa bölümü)
+hakkimda.php
+radyo-programlari.php
+tiyatro-calismalari.php
+akademik-calismalar.php
+etkinlikler.php
+iletisim.php
+blog.php
+sayfa.php?slug=... (özel sayfalar)
+
+KURULUM
+1. Önce aşağıdaki her dosyanın sunucudaki mevcut kopyasını yedekleyin.
+2. ZIP içindeki klasör yapısını bozmadan /public_html/ içine yükleyin ve aynı dosyaların üzerine yazın.
+3. SQL çalıştırmayın; yeni tablo gerekmiyor.
+4. Tarayıcıda ilgili sayfayı Ctrl+F5 ile yenileyin.
+
+YÜKLENECEK DOSYALAR
+includes/cms.php
+index.php
+hakkimda.php
+radyo-programlari.php
+tiyatro-calismalari.php
+akademik-calismalar.php
+etkinlikler.php
+iletisim.php
+blog.php
+sayfa.php
+
+DAVRANIŞ
+- Menüdeki bağlantı metni ilgili sayfanın büyük başlığını (H1) ve varsayılan tarayıcı başlığını belirler.
+- Sayfanın açıklaması ve küçük kategori/alt başlıkları mevcut içerik ayarlarından gelmeye devam eder.
+- SEO & Sosyal Görünüm bölümünde özel meta başlığı tanımlıysa o değer tarayıcı başlığında önceliklidir. Sayfanın görünür H1 başlığı yine menü metnini izler.
+- Menü öğesi gizlenmiş veya silinmişse sayfa kendi mevcut varsayılan başlığına geri döner.
+- Blog yazısı başlıkları menü adından etkilenmez; yalnızca Blog liste sayfası etkilenir.
+- Ana sayfanın marka/hero başlığı değişmez; Keşfedin kartlarının adları menü ile eşleşir.
+
+GÜVENLİK / GERİ DÖNÜŞ
+config.php, db.php, veritabanı ve mevcut içerik kayıtları değiştirilmez. Herhangi bir sorun olursa yedeklediğiniz PHP dosyalarını geri yükleyin.
