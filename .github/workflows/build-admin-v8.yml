@@ -1,0 +1,28 @@
+name: Build admin v8 RAR
+on:
+  push:
+    paths:
+      - '.github/workflows/build-admin-v8.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build RAR package
+        run: |
+          set -euo pipefail
+          curl -fsSL https://www.rarlab.com/rar/rarlinux-x64-720.tar.gz -o /tmp/rar.tar.gz
+          mkdir -p /tmp/rar-bin
+          tar -xzf /tmp/rar.tar.gz -C /tmp/rar-bin
+          RAR_BIN="$(find /tmp/rar-bin -type f -name rar | head -n 1)"
+          test -x "$RAR_BIN"
+          mkdir -p /tmp/package/admin
+          cp admin/admin-liquid-glass.css /tmp/package/admin/admin-liquid-glass.css
+          cd /tmp/package
+          "$RAR_BIN" a -idq /tmp/umutsariarslan-admin-v8.rar admin/admin-liquid-glass.css
+          "$RAR_BIN" t /tmp/umutsariarslan-admin-v8.rar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: umutsariarslan-admin-v8-rar
+          path: /tmp/umutsariarslan-admin-v8.rar
+          if-no-files-found: error
