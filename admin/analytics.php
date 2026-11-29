@@ -45,7 +45,8 @@ $labelEvery = max(1, (int)ceil($count / 7));
     <div class="cp-analytics-legend"><span><i></i>Görüntüleme</span><span><i></i>Ziyaretçi</span></div>
   </div>
   <div class="cp-card-body">
-    <div class="cp-analytics-columns" role="img" aria-label="Son <?php echo $days; ?> günlük sayfa görüntüleme ve tekil ziyaretçi sütun grafiği">
+    <div class="cp-analytics-chart">
+      <div class="cp-analytics-columns" role="img" aria-label="Son <?php echo $days; ?> günlük sayfa görüntüleme ve tekil ziyaretçi sütun grafiği">
       <?php foreach ($daily as $i => $day): $views=(int)($day['views']??0); $visitors=(int)($day['visitors']??0); ?>
         <div class="cp-analytics-column-group" title="<?php echo e(date('d.m.Y',strtotime((string)$day['day']))); ?> · <?php echo number_format($views,0,',','.'); ?> görüntüleme · <?php echo number_format($visitors,0,',','.'); ?> ziyaretçi">
           <div class="cp-analytics-column-pair">
@@ -56,6 +57,7 @@ $labelEvery = max(1, (int)ceil($count / 7));
         </div>
       <?php endforeach; ?>
       <?php if (!$daily): ?><span class="cp-empty">Henüz günlük ziyaret kaydı yok.</span><?php endif; ?>
+      </div>
     </div>
   </div>
 </section>
