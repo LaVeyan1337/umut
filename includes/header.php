@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/cms.php';
+require_once __DIR__ . '/analytics.php';
 $__s = getSettings();
 $__siteName = trim(cms_get_option('site_name', (string)($__s['hero_title'] ?? 'Umut Sarıarslan'))) ?: 'Umut Sarıarslan';
 $__logoUrl = cms_asset_url(cms_get_option('logo_url', 'assets/logo.png'), 'assets/logo.png');
@@ -13,6 +14,7 @@ if ($__pageKey === 'sayfa.php') $__metaKey = 'sayfa:'.preg_replace('/[^a-z0-9-]/
 else $__metaKey = $__pageKey;
 $__seo = $__pageKey === 'blog-yazi.php' ? [] : cms_get_page_meta($__metaKey);
 $__pageTitle = trim((string)($__seo['title'] ?? '')) !== '' ? (string)$__seo['title'] : ($pageTitle ?? $__siteName);
+site_analytics_track_page_view($__pageTitle, $__pageKey);
 $__pageDesc  = trim((string)($__seo['description'] ?? '')) !== '' ? (string)$__seo['description'] : rich_text_plain((string)($pageDesc ?? ($__s['hero_subtitle'] ?? '')));
 $__ogImage = trim((string)($__seo['og_image'] ?? '')) ?: (isset($ogImage) && $ogImage !== '' ? (string)$ogImage : $__defaultOgImage);
 $__canonical = url($__pageKey);

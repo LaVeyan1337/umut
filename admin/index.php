@@ -28,17 +28,18 @@ $visitorStats = $visitorReport['summary'] ?? site_analytics_summary(30);
 $visitorDaily = $visitorReport['daily'] ?? [];
 $visitorMax = 1;
 foreach ($visitorDaily as $dayRow) $visitorMax = max($visitorMax, (int)($dayRow['views'] ?? 0));
-$visitorPoints = [];
-foreach ($visitorDaily as $i => $dayRow) {
-    $x = 12 + (count($visitorDaily) > 1 ? ($i / (count($visitorDaily) - 1)) * 736 : 368);
-    $y = 76 - (((int)($dayRow['views'] ?? 0) / $visitorMax) * 58);
-    $visitorPoints[] = number_format($x, 2, '.', '') . ',' . number_format($y, 2, '.', '');
+$visitorBars = [];
+foreach ($visitorDaily as $dayRow) {
+    $views = (int)($dayRow['views'] ?? 0);
+    $visitorBars[] = [
+        'day' => (string)($dayRow['day'] ?? ''),
+        'views' => $views,
+        'height' => max(2, (int)round(($views / $visitorMax) * 100)),
+    ];
 }
-$visitorLine = $visitorPoints ? 'M' . implode(' L', $visitorPoints) : '';
-$visitorArea = $visitorLine . ($visitorPoints ? ' L748,84 L12,84 Z' : '');
 $contentTotal = $projects + $theater + $academic + $awards + $youtube;
 
-cp_layout_start('Kontrol Paneli','dashboard','Sitenin içeriklerini, sayfalarını ve sistem ayarlarını tek merkezden yönetin.');
+cp_layout_start('Kontrol Paneli','dashboard','Site içeriklerini, sayfalarını ve yönetim işlemlerini buradan takip edin.');
 ?>
 <div class="cp-stats">
   <div class="cp-card cp-stat"><div class="cp-stat-icon"><?php echo cp_icon('layers'); ?></div><div><small>İçerik kaydı</small><strong><?php echo number_format($contentTotal,0,',','.'); ?></strong></div></div>
@@ -61,11 +62,15 @@ cp_layout_start('Kontrol Paneli','dashboard','Sitenin içeriklerini, sayfaların
     </div>
     <div class="cp-visitor-sparkline">
       <div class="cp-visitor-sparkline-head"><span>Günlük görüntüleme</span><small>30 gün</small></div>
-      <svg viewBox="0 0 760 94" preserveAspectRatio="none" role="img" aria-label="Son 30 gün günlük sayfa görüntüleme eğilimi">
-        <defs><linearGradient id="cpVisitorArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f0b963" stop-opacity=".27"/><stop offset="1" stop-color="#f0b963" stop-opacity="0"/></linearGradient></defs>
-        <path class="cp-visitor-area" d="<?php echo e($visitorArea); ?>"/>
-        <path class="cp-visitor-line" d="<?php echo e($visitorLine); ?>"/>
-      </svg>
+      <div class="cp-visitor-bars" role="img" aria-label="Son 30 gün günlük sayfa görüntüleme sütun grafiği">
+        <?php foreach ($visitorBars as $i => $bar): ?>
+          <div class="cp-visitor-bar-slot" title="<?php echo e($bar['day']); ?> · <?php echo number_format($bar['views'],0,',','.'); ?> görüntüleme">
+            <span class="cp-visitor-bar" style="--bar-height:<?php echo $bar['height']; ?>%"></span>
+            <?php if ($i % 5 === 0 || $i === count($visitorBars) - 1): ?><small><?php echo e($bar['day'] !== '' ? date('d.m', strtotime($bar['day'])) : ''); ?></small><?php endif; ?>
+          </div>
+        <?php endforeach; ?>
+        <?php if (!$visitorBars): ?><span class="cp-help">Henüz günlük ziyaret kaydı yok.</span><?php endif; ?>
+      </div>
     </div>
   </div>
 </section>

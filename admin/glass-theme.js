@@ -69,3 +69,19 @@
   function close(){if(!overlay)return;overlay.hidden=true;document.body.classList.remove('cp-image-viewer-open');image.src='';pointers.clear();reset();}
   document.addEventListener('click',function(e){var target=e.target.closest('img[data-admin-image-viewer],img[data-upload-preview],img.cp-thumb');if(!target)return;e.preventDefault();e.stopPropagation();open(target.currentSrc||target.src,target.alt);});
 })();
+
+/* Pointer-tracked optical highlight for glass surfaces; touch input is unaffected. */
+(function () {
+  'use strict';
+  document.addEventListener('pointermove', function (event) {
+    if (event.pointerType === 'touch') return;
+    var surface = event.target && event.target.closest
+      ? event.target.closest('#cpApp .cp-card, #cpApp .cp-stat, #cpApp .cp-page-item, #cpApp .cp-note')
+      : null;
+    if (!surface) return;
+    var rect = surface.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    surface.style.setProperty('--cp-pointer-x', ((event.clientX - rect.left) / rect.width * 100).toFixed(1) + '%');
+    surface.style.setProperty('--cp-pointer-y', ((event.clientY - rect.top) / rect.height * 100).toFixed(1) + '%');
+  }, { passive: true });
+})();
